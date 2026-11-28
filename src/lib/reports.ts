@@ -1,3 +1,4 @@
+import { withPrintMode } from "@/lib/print-mode";
 import * as XLSX from "xlsx";
 
 export interface ExportColumn {
@@ -129,7 +130,7 @@ export function exportPDF(title: string, rows: any[], columns: ExportColumn[], m
   </main><script>window.onload=function(){setTimeout(function(){window.print();},350)};<\/script></body></html>`;
   const w = window.open("", "_blank", "width=1200,height=800");
   if (!w) return false;
-  w.document.write(html); w.document.close(); return true;
+  w.document.write(withPrintMode(html)); w.document.close(); return true;
 }
 
 function triggerDownload(blob: Blob, filename: string) {

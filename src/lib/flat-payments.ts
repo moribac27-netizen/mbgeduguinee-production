@@ -1,3 +1,4 @@
+import { withPrintMode } from "@/lib/print-mode";
 /** Mois de l'année académique « AAAA-AAAA+1 » : septembre → août, au format 1er du mois. */
 export function monthsOfAcademicYear(year: string): Array<{ value: string; label: string }> {
   const y = Number(String(year).split("-")[0]);
@@ -63,13 +64,13 @@ export function printFlatReceipt(p: { reference: string; period_type: string; pe
   const amount = `${Math.round(Number(p.amount)).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ")} GNF`;
   const w = window.open("", "_blank", "width=720,height=800");
   if (!w) return;
-  w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Reçu ${esc(p.reference)}</title>
+  w.document.write(withPrintMode(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Reçu ${esc(p.reference)}</title>
   <style>body{font-family:Arial,sans-serif;margin:40px;color:#0B1F3A}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:20px}td{border:1px solid #cbd5e1;padding:10px}td:first-child{width:38%;background:#f1f5f9;font-weight:bold}.s{margin-top:28px;font-size:12px;color:#475569}</style></head>
   <body><h1>MBGEduGuinée — Reçu de paiement du forfait établissement</h1>
   <table><tr><td>Reçu n°</td><td>${esc(p.reference)}</td></tr><tr><td>Établissement</td><td>${esc(schoolName)}</td></tr><tr><td>Plan</td><td>${esc(offerName)}</td></tr>
   <tr><td>Période payée</td><td>${esc(period)}</td></tr><tr><td>Montant</td><td>${esc(amount)}</td></tr><tr><td>Référence du paiement</td><td>${esc(p.payer_reference)}</td></tr>
   <tr><td>Validé le</td><td>${p.reviewed_at ? esc(new Date(p.reviewed_at).toLocaleString("fr-FR")) : "—"}</td></tr></table>
-  <p class="s">Paiement validé par l'administration de la plateforme MBGEduGuinée.</p><script>window.onload=function(){window.print()}</script></body></html>`);
+  <p class="s">Paiement validé par l'administration de la plateforme MBGEduGuinée.</p><script>window.onload=function(){window.print()}</script></body></html>`));
   w.document.close();
 }
 
@@ -86,7 +87,7 @@ export function printFlatInvoice(p: { reference: string; period_type: string; pe
   const issued = new Date(p.reviewed_at ?? Date.now()).toLocaleDateString("fr-FR");
   const w = window.open("", "_blank", "width=800,height=900");
   if (!w) return;
-  w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Facture ${esc(flatInvoiceNumber(p.reference))}</title>
+  w.document.write(withPrintMode(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Facture ${esc(flatInvoiceNumber(p.reference))}</title>
   <style>body{font-family:Arial,sans-serif;margin:40px;color:#0B1F3A}h1{font-size:22px;margin:0}.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0B1F3A;padding-bottom:12px}.badge{border:2px solid #15803d;color:#15803d;padding:4px 12px;font-weight:bold;transform:rotate(-4deg)}table{border-collapse:collapse;width:100%;margin-top:22px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left}th{background:#f1f5f9}.r{text-align:right}.tot td{font-weight:bold;background:#f8fafc}.s{margin-top:28px;font-size:12px;color:#475569}</style></head>
   <body><div class="top"><div><h1>FACTURE</h1><div>MBGEduGuinée — plateforme de gestion scolaire</div></div><div class="badge">PAYÉE</div></div>
   <p><b>Facture n° :</b> ${esc(flatInvoiceNumber(p.reference))}<br><b>Date :</b> ${esc(issued)}<br><b>Établissement :</b> ${esc(schoolName)}<br><b>Année scolaire :</b> ${esc(p.academic_year)}</p>
@@ -94,7 +95,7 @@ export function printFlatInvoice(p: { reference: string; period_type: string; pe
   <tbody><tr><td>Forfait établissement — ${esc(offerName)}</td><td>${esc(period)}</td><td class="r">${esc(gnf(Number(p.amount)))}</td></tr></tbody>
   <tfoot><tr class="tot"><td colspan="2">Total payé</td><td class="r">${esc(gnf(Number(p.amount)))}</td></tr>${balance !== undefined && balance !== null ? `<tr><td colspan="2">Reste à payer sur l'année scolaire</td><td class="r">${esc(gnf(Number(balance)))}</td></tr>` : ""}</tfoot></table>
   <p class="s">Référence du paiement : ${esc(p.payer_reference)} · Reçu n° ${esc(p.reference)}.<br>Paiement validé par l'administration de la plateforme MBGEduGuinée. Montants en francs guinéens (GNF).</p>
-  <script>window.onload=function(){window.print()}</script></body></html>`);
+  <script>window.onload=function(){window.print()}</script></body></html>`));
   w.document.close();
 }
 

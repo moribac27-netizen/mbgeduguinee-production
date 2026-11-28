@@ -1,3 +1,4 @@
+import { withPrintMode } from "@/lib/print-mode";
 /** Fonctions pures de la comptabilité (périodes, export CSV, libellés, messages d'erreur). */
 
 export type PeriodPreset = "month" | "quarter" | "year" | "school_year" | "all" | "custom";
@@ -197,7 +198,7 @@ export function printEntryReceipt(r: ReceiptInput): void {
   if (typeof window === "undefined") return;
   const w = window.open("", "_blank", "width=760,height=860");
   if (!w) return;
-  w.document.write(buildEntryReceiptHtml(r));
+  w.document.write(withPrintMode(buildEntryReceiptHtml(r)));
   w.document.close();
 }
 

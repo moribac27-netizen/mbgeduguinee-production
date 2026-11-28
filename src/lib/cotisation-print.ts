@@ -1,3 +1,4 @@
+import { withPrintMode } from "@/lib/print-mode";
 import { signatureBlockHtml, type PdfMeta } from "@/lib/reports";
 import QRCode from "qrcode";
 
@@ -72,7 +73,7 @@ ${signatureBlockHtml(meta, "Le comptable")}
 <footer><span>${esc(meta.schoolName || "MBGEduGuinée")}${meta.schoolContact ? ` · ${esc(meta.schoolContact)}` : ""}</span><span>Document généré par MBGEduGuinée</span></footer>
 <script>window.onload = () => { window.print(); }<\/script>
 </body></html>`;
-  qr.then((qrDataUrl) => { w.document.write(html(qrDataUrl)); w.document.close(); }).catch(() => { w.document.write(html("")); w.document.close(); });
+  qr.then((qrDataUrl) => { w.document.write(withPrintMode(html(qrDataUrl))); w.document.close(); }).catch(() => { w.document.write(withPrintMode(html(""))); w.document.close(); });
   return true;
 }
 

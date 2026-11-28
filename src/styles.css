@@ -269,3 +269,16 @@
 .mbg-signature-box { min-height:68px; border-top:1px solid #4d5751; padding-top:5px; }
 @media (max-width: 900px) { .mbg-document-page { width:100%; min-height:auto; padding:18px; } .mbg-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media print { .mbg-document-page { width:210mm; min-height:297mm; margin:0; padding:12mm 14mm 10mm; box-shadow:none !important; } .mbg-stat-grid { grid-template-columns:repeat(4,1fr); } }
+
+/* Impression en noir sur blanc (réglage « Noir & blanc » : classe print-bw posée sur <html>). Sans effet à l'écran. */
+@media print {
+  html.print-bw *:not(img):not(svg):not(svg *):not(canvas) {
+    color: #000 !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  html.print-bw * { border-color: #444 !important; }
+  html.print-bw img, html.print-bw svg, html.print-bw canvas { filter: grayscale(1) contrast(1.15) !important; }
+}

@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Save, Upload, Loader2, ImageIcon, RotateCcw, Printer } from "lucide-react";
 import QRCode from "qrcode";
+import { withPrintMode } from "@/lib/print-mode";
 
 export const Route = createFileRoute("/_authenticated/personnalisation-recu")({
   head: () => ({
@@ -374,7 +375,7 @@ async function printTest(form: any) {
   const w = window.open("", "_blank", "width=800,height=900");
   if (!w) { toast.error("Le navigateur a bloqué la fenêtre d'aperçu."); return; }
 
-  w.document.write(`
+  w.document.write(withPrintMode(`
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Reçu test</title>
 <style>
   @page { size: A5; margin: 12mm; }
@@ -471,6 +472,6 @@ async function printTest(form: any) {
     <div class="note">${esc(footerNote)}</div>
   </div>
 </body></html>
-  `);
+  `));
   w.document.close();
 }

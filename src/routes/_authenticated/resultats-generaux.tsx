@@ -21,6 +21,7 @@ import {
 import { SchoolSignatureBlock } from "@/components/print/SchoolSignatureBlock";
 import { exportPDF, exportExcel, type ExportColumn } from "@/lib/reports";
 import { logActivity } from "@/lib/audit";
+import { PrintModeSwitch } from "@/components/PrintModeSwitch";
 
 export const Route = createFileRoute("/_authenticated/resultats-generaux")({
   head: () => ({
@@ -235,6 +236,7 @@ function ResultatsGenerauxPage() {
 
           {ready && (
             <div className="flex flex-wrap gap-2">
+              <PrintModeSwitch />
               <Button onClick={handlePrint} className="gap-2"><Printer className="size-4" />Imprimer</Button>
               <Button onClick={handleExportPDF} variant="outline" className="gap-2"><FileDown className="size-4" />Export PDF</Button>
               <Button onClick={handleExportExcel} variant="outline" className="gap-2"><FileSpreadsheet className="size-4" />Export Excel</Button>
