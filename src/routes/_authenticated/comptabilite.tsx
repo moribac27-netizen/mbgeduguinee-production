@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { AttachmentsButton, useAttachmentCounts } from "@/components/AccountingAttachments";
 import { useSchool } from "@/hooks/useSchool";
 import { getAcademicYearOptions, getCurrentAcademicYear } from "@/lib/academic-year";
+import { PrintModeSwitch } from "@/components/PrintModeSwitch";
 import {
   ACCOUNT_CATALOG, ACCOUNT_LABELS, EXPENSE_LABELS, METHOD_LABELS, REVENUE_LABELS, accountingErrorMessage, budgetProgress, categoryLabel, isNegative,
   missingTemplates, periodRange, printEntryReceipt, selectableCategories, toCsv, validateCategoryInput,
@@ -133,7 +134,7 @@ function AccountingPage() {
           <h1 className="font-display text-3xl font-bold">Comptabilité</h1>
           <p className="text-muted-foreground mt-1">Comptes, recettes, dépenses, virements et journaux financiers.</p>
         </div>
-        <Button variant="outline" onClick={() => window.print()} className="gap-2"><Printer className="size-4" />Imprimer</Button>
+        <div className="flex flex-wrap items-center gap-2 print:hidden"><PrintModeSwitch /><Button variant="outline" onClick={() => window.print()} className="gap-2"><Printer className="size-4" />Imprimer</Button></div>
       </div>
 
       <Card className="print:hidden"><CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">

@@ -6,6 +6,7 @@ import { Printer, FileDown, ZoomIn, ZoomOut } from "lucide-react";
 import { BulletinDocument, BULLETIN_PERIODS, periodLabel } from "@/components/BulletinDocument";
 import { logActivity } from "@/lib/audit";
 import { printWhenReady } from "@/lib/print-ready";
+import { PrintModeSwitch } from "@/components/PrintModeSwitch";
 
 const A4_WIDTH_PX = 794; // 210mm @ 96dpi
 
@@ -79,6 +80,7 @@ export function BulletinPreviewDialog({
               </Button>
             </div>
             <div className="flex gap-2 ml-auto">
+              <PrintModeSwitch compact />
               <Button size="sm" onClick={handlePrint} className="gap-2"><Printer className="size-4" />Imprimer</Button>
               <Button size="sm" variant="outline" onClick={handlePrint} className="gap-2"><FileDown className="size-4" />PDF</Button>
             </div>

@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, ClipboardList,
   CreditCard, Megaphone, LogOut, Menu, X, School, FileText, CalendarDays, UserCheck,
@@ -23,6 +23,8 @@ import { usePerStudentPlan } from "@/hooks/usePerStudentPlan";
 import { pathBlockedByOffer } from "@/lib/offers";
 import { SchoolIdentityHeader } from "@/components/SchoolIdentityHeader";
 import { ConakryClock } from "@/components/ConakryClock";
+import { PrintModeSwitch } from "@/components/PrintModeSwitch";
+import { syncPrintClass } from "@/lib/print-mode";
 
 
 const STAFF_NAV = [
@@ -91,6 +93,7 @@ const STUDENT_NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { syncPrintClass(); }, []);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -164,6 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="border-t border-sidebar-border p-4">
           <InstallPWA className="mb-2" />
+          <PrintModeSwitch className="mb-2 text-sidebar-foreground [&_div]:border-sidebar-border" />
           <div className="text-xs text-sidebar-foreground/60 mb-2 truncate">{user?.email}</div>
           <Link to="/mon-compte" onClick={() => setOpen(false)} className="mb-2 flex items-center gap-2 text-xs text-sidebar-foreground/80 underline-offset-2 hover:underline"><KeyRound className="size-3.5" />Changer mon mot de passe</Link>
           <Button variant="outline" size="sm" className="w-full justify-start gap-2 bg-transparent text-sidebar-foreground border-sidebar-border hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" onClick={handleSignOut}>

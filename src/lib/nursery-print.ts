@@ -1,3 +1,4 @@
+import { withPrintMode } from "@/lib/print-mode";
 import { signatureBlockHtml, type PdfMeta } from "@/lib/reports";
 
 const esc = (v: any) =>
@@ -82,7 +83,7 @@ function open(html: string, win?: Window | null) {
   const w = win ?? window.open("", "_blank", "width=1000,height=900");
   if (!w) return false;
   w.document.open();
-  w.document.write(html);
+  w.document.write(withPrintMode(html));
   w.document.close();
   return true;
 }

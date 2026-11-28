@@ -21,6 +21,8 @@ import { StudentPicker } from "@/components/SearchSelect";
 import { matchesSearch } from "@/lib/search";
 import { fetchAll } from "@/lib/fetch-all";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
+import { withPrintMode } from "@/lib/print-mode";
+import { PrintModeSwitch } from "@/components/PrintModeSwitch";
 
 export const Route = createFileRoute("/_authenticated/paiements")({
   head: () => ({ meta: [{ title: "Paiements — MBGEduGuinée" }] }),
@@ -213,6 +215,9 @@ function PaymentsPage() {
             <>
               <Badge variant="secondary" className="self-center">{selected.size} sélectionné(s)</Badge>
               <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>Effacer</Button>
+              {tab === "validated" && (
+                <PrintModeSwitch compact />
+              )}
               {tab === "validated" && (
                 <Button variant="outline" className="gap-2" onClick={() => printSelectedReceipts(rows.filter((p: PaymentRow) => selected.has(p.id)), school)}>
                   <Printer className="size-4" /> Imprimer reçus
@@ -652,7 +657,7 @@ async function printReceipt(p: any, school: any) {
   const legalNotice = school?.receipt_legal_notice || "";
   const footerNote = school?.receipt_footer_note || "Reçu généré électroniquement — vérifiable en ligne via QR code.";
 
-  w.document.write(`
+  w.document.write(withPrintMode(`
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Reçu ${p.receipt_number}</title>
 <style>
   @page { size: A5; margin: 12mm; }
@@ -750,7 +755,7 @@ async function printReceipt(p: any, school: any) {
   <div class="note">${escapeHtml(footerNote)}</div>
 
 </body></html>
-  `);
+  `));
   w.document.close();
 }
 
@@ -842,7 +847,7 @@ async function exportPdf(rows: any[], tab: "pending" | "validated" | "late", sch
     totalRow = `<tr class="total"><td colspan="7" style="text-align:right">TOTAL</td><td class="num">${fmt(total)} GNF</td></tr>`;
   }
 
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+  w.document.write(withPrintMode(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
 <style>
   @page { size: A4 landscape; margin: 12mm; }
   body { font-family: system-ui, sans-serif; color: #1f2937; margin: 0; padding: 20px; }
@@ -888,7 +893,7 @@ async function exportPdf(rows: any[], tab: "pending" | "validated" | "late", sch
   <table><thead>${head}</thead><tbody>${body || `<tr><td colspan="8" style="text-align:center;padding:20px;color:#888">Aucune donnée</td></tr>`}${totalRow}</tbody></table>
   <div class="foot"><span>Édité le ${today}</span><span>${escapeHtml(schoolName)}${schoolAddress ? " — " + escapeHtml(schoolAddress) : ""}</span></div>
   </div>
-</body></html>`);
+</body></html>`));
   w.document.close();
 }
 

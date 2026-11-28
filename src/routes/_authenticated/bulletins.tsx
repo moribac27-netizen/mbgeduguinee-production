@@ -13,6 +13,7 @@ import { logActivity } from "@/lib/audit";
 import { useScopedClassOptions, useSeesAllSubjects } from "@/hooks/useOptions";
 import { usePerStudentPlan, usePaidStudentIds } from "@/hooks/usePerStudentPlan";
 import { printWhenReady } from "@/lib/print-ready";
+import { PrintModeSwitch } from "@/components/PrintModeSwitch";
 
 export const Route = createFileRoute("/_authenticated/bulletins")({
   head: () => ({ meta: [{ title: "Bulletins scolaires — MBGEduGuinée" }] }),
@@ -111,6 +112,7 @@ function BulletinsPage() {
         <>
           <div className="flex flex-wrap gap-2 no-print">
             <Button onClick={() => setPreview(true)} variant="secondary" className="gap-2"><Eye className="size-4" />Aperçu A4</Button>
+            <PrintModeSwitch />
             <Button onClick={handlePrint} className="gap-2"><Printer className="size-4" />Imprimer</Button>
             <Button onClick={handlePrint} variant="outline" className="gap-2"><FileDown className="size-4" />Télécharger PDF</Button>
           </div>
