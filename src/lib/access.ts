@@ -10,7 +10,7 @@ export const ROUTE_ACCESS: Array<{ prefix: string; roles: AppRole[] | "*" }> = [
   { prefix: "/offres", roles: [] }, // offres, paiements à valider, commissions : super admin only
   { prefix: "/mon-forfait", roles: ["admin", "directeur", "comptable"] }, // forfait établissement : déclaration des paiements
   { prefix: "/fondateur", roles: ["fondateur"] }, // vue fondateur : consultation seule (agrégats via fonctions SQL)
-  { prefix: "/directeur", roles: ["admin"] },
+  { prefix: "/directeur", roles: ["admin"] }, // redirigé vers /dashboard
   { prefix: "/sauvegarde", roles: ["admin", "directeur"] },
   { prefix: "/journal", roles: ["admin", "directeur"] },
   { prefix: "/parametres", roles: ["admin", "directeur"] },

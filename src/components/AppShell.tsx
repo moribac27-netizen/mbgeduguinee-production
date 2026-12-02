@@ -24,12 +24,13 @@ import { pathBlockedByOffer } from "@/lib/offers";
 import { SchoolIdentityHeader } from "@/components/SchoolIdentityHeader";
 import { ConakryClock } from "@/components/ConakryClock";
 import { syncPrintClass } from "@/lib/print-mode";
+import { SectionTabs } from "@/components/SectionTabs";
+import { GROUPED_PATHS, NAV_GROUPS, groupEntry } from "@/lib/nav-groups";
 
 
 const STAFF_NAV = [
   { to: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
   { to: "/fondateur", label: "Vue Fondateur", icon: Briefcase },
-  { to: "/directeur", label: "Directeur", icon: Briefcase },
   { to: "/direction-etudes", label: "Direction des études", icon: GraduationCap },
   { to: "/evenements", label: "Événements", icon: CalendarDays },
   { to: "/eleves", label: "Élèves", icon: Users },
@@ -103,7 +104,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { flat: myFlat } = useMyFlatOffer();
   const role = primaryRole(roles);
   const BASE_NAV = role === "parent" ? PARENT_NAV : role === "eleve" ? STUDENT_NAV : role === "fondateur" ? FOUNDER_NAV : STAFF_NAV;
-  const NAV = BASE_NAV.filter((item) => canAccess(item.to, roles, isSuperAdmin) && (item.to !== "/mon-forfait" || !!myFlat || (!planLoading && !planInfo.isPerStudent)) && (item.to !== "/cotisations" || !myFlat || !!myFlat.expired || isSuperAdmin) && !pathBlockedByOffer(item.to, planInfo.offer, isSuperAdmin));
+  const pageAllowed = (to: string) => (to !== "/mon-forfait" || !!myFlat || (!planLoading && !planInfo.isPerStudent)) && (to !== "/cotisations" || !myFlat || !!myFlat.expired || isSuperAdmin) && !pathBlockedByOffer(to, planInfo.offer, isSuperAdmin);
+  const GROUP_ICONS: Record<string, any> = { users: Users, book: BookOpen, id: IdCard, clipboard: ClipboardList, trophy: Trophy, calendar: CalendarDays, message: MessageSquare, chart: BarChart3, settings: Settings };
+  // Menu du personnel de l'école : une entrée par groupe (placée à la position de sa première page), les autres pages sont atteintes par les onglets.
+  const NAV: Array<{ to: any; label: string; icon: any }> = [];
+  const seenGroups = new Set<string>();
+  for (const item of BASE_NAV) {
+    if (BASE_NAV === STAFF_NAV && GROUPED_PATHS.has(item.to)) {
+      const g = NAV_GROUPS.find((x) => x.pages.some((p) => p.to === item.to))!;
+      if (seenGroups.has(g.id)) continue;
+      seenGroups.add(g.id);
+      const entry = groupEntry(g, roles, isSuperAdmin, pageAllowed);
+      if (entry) NAV.push({ ...entry, icon: GROUP_ICONS[g.icon] ?? Settings });
+      continue;
+    }
+    if (canAccess(item.to, roles, isSuperAdmin) && pageAllowed(item.to)) NAV.push(item as any);
+  }
   const homePath = homeForRoles(roles, isSuperAdmin);
 
   async function handleSignOut() {
@@ -144,7 +160,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {NAV.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.to || pathname.startsWith(item.to + "/");
+            const grp = BASE_NAV === STAFF_NAV ? NAV_GROUPS.find((g) => g.label === item.label) : undefined;
+            const active = grp ? grp.pages.some((p) => pathname === p.to || pathname.startsWith(p.to + "/")) : pathname === item.to || pathname.startsWith(item.to + "/");
             return (
               <Link
                 key={item.to}
@@ -194,6 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
           <SchoolIdentityHeader />
           <FlatOfferBanner />
+          {BASE_NAV === STAFF_NAV && <SectionTabs />}
           <SuspensionGate>{children}</SuspensionGate>
         </main>
       </div>
