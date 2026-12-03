@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { normalizeConfig, entryPeriods, windowsFor, type PeriodDates } from "@/lib/periods";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -140,6 +141,9 @@ function SettingsPage() {
                   <p className="text-xs text-muted-foreground mt-1">Exemple : 5 périodes de 2 mois de septembre à juin. Le bulletin « Année complète » fait la moyenne de toutes les périodes.</p>
                 </Field>
               )}
+              <div className="md:col-span-2">
+                <PeriodDatesEditor form={form} set={set} />
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -317,5 +321,34 @@ function AssetUploader({ kind, schoolId, url, label, onDone }: {
         {pending && <p className="text-xs text-muted-foreground truncate">{pending.name}</p>}
       </CardContent>
     </Card>
+  );
+}
+
+
+function PeriodDatesEditor({ form, set }: { form: any; set: (k: string, v: any) => void }) {
+  const cfg = normalizeConfig(form);
+  const ay = getCurrentAcademicYear();
+  const dates = (form.period_dates ?? {}) as PeriodDates;
+  const eff = windowsFor(cfg, ay, dates);
+  const upd = (code: string, key: "start" | "end", v: string) =>
+    set("period_dates", { ...dates, [code]: { ...dates[code], [key]: v } });
+  return (
+    <div className="rounded-lg border p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-sm font-medium">Dates des périodes ({ay})</div>
+        <Button type="button" variant="outline" size="sm" onClick={() => set("period_dates", {})}>Rétablir les dates automatiques</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">Ces dates servent aux rappels de la page Notes (période en cours, évaluation oubliée). Par défaut, l'année est coupée en parts égales du 1er septembre au 30 juin.</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {entryPeriods(cfg).map((p) => (
+          <div key={p.v} className="flex items-center gap-2 text-sm">
+            <span className="w-24 shrink-0">{p.l}</span>
+            <Input type="date" value={eff[p.v].start} onChange={(e) => upd(p.v, "start", e.target.value)} />
+            <span>→</span>
+            <Input type="date" value={eff[p.v].end} onChange={(e) => upd(p.v, "end", e.target.value)} />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

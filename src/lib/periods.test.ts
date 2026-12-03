@@ -26,3 +26,24 @@ describe("périodes d'évaluation", () => {
     expect(periodLabel("P3")).toBe("Période 3");
   });
 });
+
+import { defaultWindows, windowsFor, periodStates } from "./periods";
+describe("dates des périodes", () => {
+  const c5 = normalizeConfig({ period_system: "bimester", period_count: 5 });
+  it("5 périodes ≈ 2 mois, sans trou ni chevauchement", () => {
+    const w = defaultWindows(c5, "2026-2027");
+    expect(w.P1.start).toBe("2026-09-01");
+    expect(w.P5.end).toBe("2027-06-30");
+    const k = Object.values(w);
+    for (let i = 1; i < k.length; i++) expect(Date.parse(k[i].start) - Date.parse(k[i - 1].end)).toBe(86400000);
+  });
+  it("dates de l'école prioritaires, invalides ignorées", () => {
+    const w = windowsFor(c5, "2026-2027", { P1: { end: "2026-10-15" }, P2: { start: "n'importe quoi" } });
+    expect(w.P1.end).toBe("2026-10-15");
+    expect(w.P2.start).toBe(defaultWindows(c5, "2026-2027").P2.start);
+  });
+  it("statut selon la date", () => {
+    const st = periodStates(defaultWindows(c5, "2026-2027"), "2026-12-03");
+    expect(st.map((s) => s.status)).toEqual(["terminee", "en_cours", "avenir", "avenir", "avenir"]);
+  });
+});

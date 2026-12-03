@@ -73,3 +73,66 @@ export function periodRank(period: string): number {
 export function isEntryPeriod(period: string, cfg: PeriodConfig): boolean {
   return entryPeriods(cfg).some((p) => p.v === period);
 }
+
+/* ------------------------------------------------------------------ */
+/* Dates des périodes                                                  */
+/* ------------------------------------------------------------------ */
+
+export type PeriodWindow = { start: string; end: string }; // AAAA-MM-JJ
+export type PeriodDates = Record<string, Partial<PeriodWindow>>;
+
+const DAY = 86_400_000;
+const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/** Début de l'année scolaire ("2026-2027" → 2026). */
+export function academicStartYear(academicYear: string): number {
+  const y = Number(String(academicYear).slice(0, 4));
+  return Number.isFinite(y) ? y : new Date().getUTCFullYear();
+}
+
+/** Découpage par défaut : du 1er septembre au 30 juin, en parts égales. */
+export function defaultWindows(cfg: PeriodConfig, academicYear: string): Record<string, PeriodWindow> {
+  const y = academicStartYear(academicYear);
+  const t0 = Date.UTC(y, 8, 1), t1 = Date.UTC(y + 1, 5, 30);
+  const total = Math.round((t1 - t0) / DAY) + 1;
+  const codes = entryPeriods(cfg).map((p) => p.v);
+  const n = codes.length;
+  const out: Record<string, PeriodWindow> = {};
+  codes.forEach((c, i) => {
+    const s = Math.round((i * total) / n), e = Math.round(((i + 1) * total) / n) - 1;
+    out[c] = { start: iso(t0 + s * DAY), end: iso(t0 + e * DAY) };
+  });
+  return out;
+}
+
+/** Dates effectives : valeurs de l'école si valides, sinon découpage par défaut. */
+export function windowsFor(cfg: PeriodConfig, academicYear: string, overrides?: PeriodDates | null): Record<string, PeriodWindow> {
+  const base = defaultWindows(cfg, academicYear);
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  for (const c of Object.keys(base)) {
+    const o = overrides?.[c];
+    const s = o?.start && re.test(o.start) ? o.start : base[c].start;
+    const e = o?.end && re.test(o.end) ? o.end : base[c].end;
+    if (s <= e) base[c] = { start: s, end: e };
+  }
+  return base;
+}
+
+export interface PeriodState {
+  code: string;
+  start: string;
+  end: string;
+  status: "avenir" | "en_cours" | "terminee";
+  /** Jours restants (en cours) ; négatif ou nul inutile. */
+  daysLeft: number;
+}
+
+export function periodStates(windows: Record<string, PeriodWindow>, today: string): PeriodState[] {
+  return Object.entries(windows)
+    .sort((a, b) => periodRank(a[0]) - periodRank(b[0]))
+    .map(([code, w]) => ({
+      code, ...w,
+      status: today < w.start ? "avenir" : today > w.end ? "terminee" : "en_cours",
+      daysLeft: Math.round((Date.parse(w.end) - Date.parse(today)) / DAY),
+    }));
+}

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSelectedPeriod } from "@/hooks/usePeriods";
+import { PeriodReminder } from "@/components/PeriodReminder";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,6 +36,7 @@ function NotesPage() {
   const [view, setView] = useState<"smart" | "classic">("smart");
   return (
     <div className="space-y-4">
+      <PeriodReminder />
       <Tabs value={view} onValueChange={(v) => setView(v as "smart" | "classic")}>
         <TabsList>
           <TabsTrigger value="smart">Saisie intelligente</TabsTrigger>

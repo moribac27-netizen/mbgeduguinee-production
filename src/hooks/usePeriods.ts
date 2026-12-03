@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSchool } from "@/hooks/useSchool";
-import { normalizeConfig, entryPeriods, bulletinPeriods, periodsFor } from "@/lib/periods";
+import { normalizeConfig, entryPeriods, bulletinPeriods, periodsFor, windowsFor, type PeriodDates } from "@/lib/periods";
+import { getCurrentAcademicYear } from "@/lib/academic-year";
 
 /** Périodes d'évaluation de l'école courante (réglées dans Paramètres). */
 export function usePeriods() {
@@ -12,7 +13,8 @@ export function usePeriods() {
     bulletin: bulletinPeriods(cfg),
     firstPeriod: entryPeriods(cfg)[0].v,
     expand: (p: string) => periodsFor(p, cfg),
-  }), [cfg]);
+    windows: windowsFor(cfg, getCurrentAcademicYear(), ((school as any)?.period_dates ?? {}) as PeriodDates),
+  }), [cfg, (school as any)?.period_dates]);
 }
 
 /** Période choisie, toujours valide pour le système de l'école (se recale si besoin). */

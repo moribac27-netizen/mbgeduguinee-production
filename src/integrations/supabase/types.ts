@@ -2584,6 +2584,7 @@ export type Database = {
           logo_url: string | null
           name: string
           period_count: number
+          period_dates: Json
           period_system: string
           phone: string | null
           receipt_accent_color: string | null
@@ -2616,6 +2617,7 @@ export type Database = {
           logo_url?: string | null
           name: string
           period_count?: number
+          period_dates?: Json
           period_system?: string
           phone?: string | null
           receipt_accent_color?: string | null
@@ -2648,6 +2650,7 @@ export type Database = {
           logo_url?: string | null
           name?: string
           period_count?: number
+          period_dates?: Json
           period_system?: string
           phone?: string | null
           receipt_accent_color?: string | null
