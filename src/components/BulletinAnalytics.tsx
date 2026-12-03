@@ -14,6 +14,8 @@ import {
 } from "recharts";
 import { TrendingUp, TrendingDown, Minus, Award, Target, BarChart3 } from "lucide-react";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
+import { subjectAverage } from "@/lib/rankings";
+import { useEvalWeights } from "@/hooks/usePeriods";
 
 const PERIOD_ORDER = ["T1", "T2", "T3", "S1", "S2", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "ANNUAL"];
 const PERIOD_LABEL: Record<string, string> = {
@@ -22,6 +24,7 @@ const PERIOD_LABEL: Record<string, string> = {
   T3: "Trim. 3",
   S1: "Sem. 1",
   S2: "Sem. 2",
+  P1: "Pér. 1", P2: "Pér. 2", P3: "Pér. 3", P4: "Pér. 4", P5: "Pér. 5", P6: "Pér. 6", P7: "Pér. 7", P8: "Pér. 8",
   ANNUAL: "Année",
 };
 
@@ -53,10 +56,11 @@ export function BulletinAnalytics({ studentId, classId, maxScore = 20, variant =
     queryKey: ["ba-grades", classId, ids.length],
     enabled: ids.length > 0,
     queryFn: async () =>
-      (await supabase.from("grades").select("student_id, subject_id, score, period").in("student_id", ids).eq("academic_year", getCurrentAcademicYear())).data ?? [],
+      (await supabase.from("grades").select("student_id, subject_id, score, period, evaluation_type").in("student_id", ids).eq("academic_year", getCurrentAcademicYear())).data ?? [],
     staleTime: 60_000,
   });
 
+  const weights = useEvalWeights();
   const analysis = useMemo(() => {
     const coefOf = new Map<string, number>(subjects.map((s: any) => [s.id, Number(s.coefficient) || 1]));
     const nameOf = new Map<string, string>(subjects.map((s: any) => [s.id, s.name]));
@@ -73,17 +77,17 @@ export function BulletinAnalytics({ studentId, classId, maxScore = 20, variant =
     const avgFor = (sid: string, period: string) => {
       const rows = grades.filter((g: any) => g.student_id === sid && g.period === period);
       if (!rows.length) return null;
-      const bySubject = new Map<string, number[]>();
+      const bySubject = new Map<string, any[]>();
       for (const r of rows as any[]) {
         const arr = bySubject.get(r.subject_id) ?? [];
-        arr.push(Number(r.score));
+        arr.push(r);
         bySubject.set(r.subject_id, arr);
       }
       let tw = 0;
       let tc = 0;
-      bySubject.forEach((scores, subId) => {
+      bySubject.forEach((rs, subId) => {
         const c = coefOf.get(subId) ?? 1;
-        tw += (scores.reduce((a, b) => a + b, 0) / scores.length) * c;
+        tw += (subjectAverage(rs, weights) ?? 0) * c;
         tc += c;
       });
       return tc ? tw / tc : null;
@@ -116,17 +120,17 @@ export function BulletinAnalytics({ studentId, classId, maxScore = 20, variant =
     const rowsScope = grades.filter(
       (g: any) => g.student_id === studentId && (!scopePeriod || g.period === scopePeriod),
     );
-    const bySub = new Map<string, number[]>();
+    const bySub = new Map<string, any[]>();
     for (const r of rowsScope as any[]) {
       const arr = bySub.get(r.subject_id) ?? [];
-      arr.push(Number(r.score));
+      arr.push(r);
       bySub.set(r.subject_id, arr);
     }
     const radar: { matiere: string; note: number }[] = [];
-    bySub.forEach((scores, subId) => {
+    bySub.forEach((rs, subId) => {
       radar.push({
         matiere: (nameOf.get(subId) ?? "—").slice(0, 14),
-        note: Number((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2)),
+        note: Number((subjectAverage(rs, weights) ?? 0).toFixed(2)),
       });
     });
     radar.sort((a, b) => b.note - a.note);
@@ -177,7 +181,7 @@ export function BulletinAnalytics({ studentId, classId, maxScore = 20, variant =
     }
 
     return { timeline, filled, last, prev, radar, validated, best, worst, successRate, delta, rankDelta, notes };
-  }, [grades, subjects, ids.join(","), studentId, maxScore]);
+  }, [grades, subjects, ids.join(","), studentId, maxScore, weights]);
 
   if (!analysis.filled.length) return null;
 
