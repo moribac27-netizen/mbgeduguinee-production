@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { fetchAll } from "@/lib/fetch-all";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
@@ -35,12 +36,13 @@ function SuperAdminDashboard() {
   const [schools,setSchools]=useState<School[]>([]); const [summaries,setSummaries]=useState<Record<string,Summary>>({}); const [activity,setActivity]=useState<any[]>([]); const [loading,setLoading]=useState(true); const [search,setSearch]=useState(""); const [selected,setSelected]=useState<School|null>(null); const [notify,setNotify]=useState(false); const [notifySubject,setNotifySubject]=useState(""); const [notifyBody,setNotifyBody]=useState(""); const [confirmDelete,setConfirmDelete]=useState<School|null>(null); const [delPreview,setDelPreview]=useState<any>(null); const [storage,setStorage]=useState<Record<string,any>>({}); const [logins,setLogins]=useState<Record<string,any>>({});
   const resetPwd=useServerFn(resetSchoolAdminPassword), impersonate=useServerFn(impersonateSchoolAdmin), updateSchool=useServerFn(updateSchoolAsSuperAdmin), deleteSchool=useServerFn(deleteSchoolAsSuperAdmin), notifyFn=useServerFn(notifySchools), storageFn=useServerFn(getStorageUsage), loginFn=useServerFn(getLoginStats);
 
+  const allRows = async (build:(from:number,to:number)=>any)=>{ try { return { data: await fetchAll<any>(build) }; } catch { return { data: [] as any[] }; } };
   async function load(){
     setLoading(true);
     const [sRes,stuRes,teaRes,profRes,payRes,actRes]=await Promise.all([
       supabase.from("schools").select("id,name,code,city,address,email,phone,director_name,status,created_at,academic_year").order("created_at",{ascending:false}),
-      supabase.from("students").select("school_id"), supabase.from("teachers").select("school_id"), supabase.from("profiles").select("school_id"),
-      (supabase as any).from("student_plan_payments").select("school_id,status,amount,school_share"),
+      allRows((from,to)=>supabase.from("students").select("school_id").order("id").range(from,to)), allRows((from,to)=>supabase.from("teachers").select("school_id").order("id").range(from,to)), allRows((from,to)=>supabase.from("profiles").select("school_id").order("id").range(from,to)),
+      allRows((from,to)=>(supabase as any).from("student_plan_payments").select("school_id,status,amount,school_share").order("id").range(from,to)),
       (supabase as any).from("activity_logs").select("id,school_id,action,entity_type,entity_label,created_at,actor_name,ip_address").order("created_at",{ascending:false}).limit(60),
     ]);
     const rows=(sRes.data??[]) as School[]; setSchools(rows); setActivity(actRes.data??[]);

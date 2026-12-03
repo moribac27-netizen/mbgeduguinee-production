@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { fetchAll } from "@/lib/fetch-all";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,7 +47,7 @@ function CartesPage() {
   });
   const { data: students = [], refetch } = useQuery({
     queryKey: ["students-cards"],
-    queryFn: async () => (await supabase.from("students").select("*, classes(name, level)").order("full_name")).data ?? [],
+    queryFn: async () => fetchAll<any>((from, to) => supabase.from("students").select("*, classes(name, level)").order("full_name").order("id").range(from, to) as any),
   });
 
   function isLocked(studentId: string) {
