@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { fetchAll } from "@/lib/fetch-all";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -79,7 +80,7 @@ function OffresPage() {
       ...(a.data ?? []).map((x: any) => ({ at: x.created_at, kind: `Paiement ${x.action}`, detail: x })),
     ].sort((p, q) => String(q.at).localeCompare(String(p.at)));
   });
-  const students = useTable("students", async () => { const { data, error } = await db.from("students").select("id,full_name,matricule"); if (error) throw error; return data ?? []; });
+  const students = useTable("students", async () => { return fetchAll<any>((from, to) => db.from("students").select("id,full_name,matricule").order("id").range(from, to)); });
 
   const schoolName = useMemo(() => new Map((schools.rows as any[]).map((s) => [s.id, s.name])), [schools.rows]);
   const studentOf = useMemo(() => new Map((students.rows as any[]).map((s) => [s.id, s])), [students.rows]);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fetchAll } from "@/lib/fetch-all";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Loader2, Search, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -140,9 +141,8 @@ export function EnrollmentWizard({
         queryKey: ["students"],
         staleTime: 0,
         queryFn: async () => {
-          const { data, error } = await supabase.from("students").select("*, classes(name, level)").order("created_at", { ascending: false });
-          if (error) throw error;
-          return data;
+          return fetchAll<any>((from, to) =>
+            supabase.from("students").select("*, classes(name, level)").order("created_at", { ascending: false }).order("id").range(from, to) as any);
         },
       })) as KnownStudent[];
       const matches = findDuplicates(form, fresh);

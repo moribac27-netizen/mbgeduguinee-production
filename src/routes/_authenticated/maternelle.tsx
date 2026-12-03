@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { fetchAll } from "@/lib/fetch-all";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -184,9 +185,8 @@ function Maternelle() {
   const { data: studentsFull = [] } = useQuery({
     queryKey: ["students"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("students").select("*, classes(name, level)").order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
+      return fetchAll<any>((from, to) =>
+        supabase.from("students").select("*, classes(name, level)").order("created_at", { ascending: false }).order("id").range(from, to) as any);
     },
   });
 
