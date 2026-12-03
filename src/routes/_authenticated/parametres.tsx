@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { normalizeWeights, DEFAULT_EVAL_WEIGHTS } from "@/lib/rankings";
 import { normalizeConfig, entryPeriods, windowsFor, type PeriodDates } from "@/lib/periods";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -141,6 +142,9 @@ function SettingsPage() {
                   <p className="text-xs text-muted-foreground mt-1">Exemple : 5 périodes de 2 mois de septembre à juin. Le bulletin « Année complète » fait la moyenne de toutes les périodes.</p>
                 </Field>
               )}
+              <div className="md:col-span-2">
+                <EvalWeightsEditor form={form} set={set} />
+              </div>
               <div className="md:col-span-2">
                 <PeriodDatesEditor form={form} set={set} />
               </div>
@@ -347,6 +351,29 @@ function PeriodDatesEditor({ form, set }: { form: any; set: (k: string, v: any) 
             <span>→</span>
             <Input type="date" value={eff[p.v].end} onChange={(e) => upd(p.v, "end", e.target.value)} />
           </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+function EvalWeightsEditor({ form, set }: { form: any; set: (k: string, v: any) => void }) {
+  const w = normalizeWeights(form.evaluation_weights);
+  const items = [["composition", "Composition"], ["examen", "Examen"], ["devoir", "Devoir"], ["controle", "Contrôle"]] as const;
+  return (
+    <div className="rounded-lg border p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-sm font-medium">Poids des évaluations dans la moyenne</div>
+        <Button type="button" variant="outline" size="sm" onClick={() => set("evaluation_weights", DEFAULT_EVAL_WEIGHTS)}>Valeurs usuelles</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">Dans une matière, une note de poids 2 compte deux fois plus qu'une note de poids 1. Usage courant : composition et examen = 2, devoir et contrôle = 1. Une matière sans composition garde simplement la moyenne de ses autres notes.</p>
+      <div className="grid gap-2 sm:grid-cols-4">
+        {items.map(([k, l]) => (
+          <label key={k} className="text-sm space-y-1">
+            <span>{l}</span>
+            <Input type="number" min={0} max={10} step={0.5} value={w[k]} onChange={(e) => set("evaluation_weights", { ...w, [k]: Math.max(0, Math.min(10, Number(e.target.value) || 0)) })} />
+          </label>
         ))}
       </div>
     </div>

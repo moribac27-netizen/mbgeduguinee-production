@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { usePeriods } from "@/hooks/usePeriods";
+import { usePeriods, useEvalWeights } from "@/hooks/usePeriods";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { maxScoreForLevel } from "@/lib/grading";
@@ -39,6 +39,7 @@ interface Props {
 export function BulletinDocument({ studentId, classId, period, paged = false }: Props) {
   const { school, logoUrl } = useSchool();
   const { cfg: periodCfg } = usePeriods();
+  const weights = useEvalWeights();
   const documentRef = useMemo(() => newDocumentReference("BUL"), []);
 
   const { data: cls } = useQuery({
@@ -73,8 +74,8 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
   const maxScore = maxScoreForLevel(cls?.level);
 
   const withRank = useMemo(
-    () => computeRanking(students, allGrades, subjects, maxScore),
-    [students, allGrades, subjects, maxScore],
+    () => computeRanking(students, allGrades, subjects, maxScore, weights),
+    [students, allGrades, subjects, maxScore, weights],
   );
 
   const selected = withRank.find((r) => r.student.id === studentId);

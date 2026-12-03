@@ -11,6 +11,54 @@
 
 import { bulletinPeriods, periodLabel as _periodLabel, periodsFor as _periodsFor, type PeriodConfig } from "./periods";
 
+/* ------------------------------------------------------------------ */
+/* Pondération des évaluations                                         */
+/* ------------------------------------------------------------------ */
+
+export type EvalWeights = Record<string, number>;
+/** Usage courant : composition et examen comptent double. Réglable par école. */
+export const DEFAULT_EVAL_WEIGHTS: EvalWeights = { composition: 2, examen: 2, devoir: 1, controle: 1 };
+
+export function normalizeWeights(raw: unknown): EvalWeights {
+  const out: EvalWeights = { ...DEFAULT_EVAL_WEIGHTS };
+  if (raw && typeof raw === "object") {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      const n = Number(v);
+      if (Number.isFinite(n) && n >= 0 && n <= 10) out[k] = n;
+    }
+  }
+  return out;
+}
+
+/**
+ * Moyenne d'une matière pour un élève : dans chaque période, moyenne des notes
+ * pondérée par le type d'évaluation ; sur plusieurs périodes, moyenne des
+ * périodes (chaque période compte autant). Sans `weights`, toutes les notes
+ * d'une période comptent pareil.
+ */
+export function subjectAverage(rows: any[], weights?: EvalWeights): number | null {
+  if (!rows.length) return null;
+  const byPeriod = new Map<string, any[]>();
+  for (const g of rows) {
+    const k = String(g.period ?? "");
+    const a = byPeriod.get(k) ?? [];
+    a.push(g);
+    byPeriod.set(k, a);
+  }
+  const avgs: number[] = [];
+  byPeriod.forEach((gs) => {
+    let tw = 0, tc = 0;
+    for (const g of gs) {
+      const w = weights ? (weights[String(g.evaluation_type ?? "")] ?? 1) : 1;
+      tw += Number(g.score) * w;
+      tc += w;
+    }
+    if (tc > 0) avgs.push(tw / tc);
+    else avgs.push(gs.reduce((a, g) => a + Number(g.score), 0) / gs.length);
+  });
+  return avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : null;
+}
+
 /** Périodes par défaut (trimestres). Pour une école précise, utiliser usePeriods().bulletin. */
 export const BULLETIN_PERIODS = bulletinPeriods();
 
@@ -75,6 +123,7 @@ export function computeRanking(
   grades: any[],
   subjects: any[],
   maxScore: 10 | 20,
+  weights?: EvalWeights,
 ): RankedStudent[] {
   const computed = students
     .map((s: any) => {
@@ -83,7 +132,7 @@ export function computeRanking(
       let totalC = 0;
       const perSubject: SubjectAvg[] = subjects.map((sub: any) => {
         const gs = sg.filter((x: any) => x.subject_id === sub.id);
-        const avg = gs.length ? gs.reduce((a: number, g: any) => a + Number(g.score), 0) / gs.length : null;
+        const avg = subjectAverage(gs, weights);
         if (avg != null) {
           totalW += avg * Number(sub.coefficient);
           totalC += Number(sub.coefficient);

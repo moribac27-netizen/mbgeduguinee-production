@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSelectedPeriod } from "@/hooks/usePeriods";
+import { useSelectedPeriod, useEvalWeights } from "@/hooks/usePeriods";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,6 +44,7 @@ function ResultatsGenerauxPage() {
 
   const [mode, setMode] = useState<Mode>("classe");
   const { period, setPeriod, list: periodList, cfg: periodCfg } = useSelectedPeriod("bulletin");
+  const weights = useEvalWeights();
   const [classId, setClassId] = useState("");
   const [niveau, setNiveau] = useState<NiveauFilter>("Primaire");
 
@@ -96,8 +97,8 @@ function ResultatsGenerauxPage() {
     mode === "classe" ? maxScoreForLevel(classById.get(classId)?.level) : niveau === "Primaire" ? 10 : 20;
 
   const ranking = useMemo(
-    () => computeRanking(students, grades, subjects, maxScore),
-    [students, grades, subjects, maxScore],
+    () => computeRanking(students, grades, subjects, maxScore, weights),
+    [students, grades, subjects, maxScore, weights],
   );
 
   const selectedClassLabel = classId ? classById.get(classId)?.name ?? "" : "";

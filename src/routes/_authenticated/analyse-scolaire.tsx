@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { usePeriods } from "@/hooks/usePeriods";
+import { usePeriods, useEvalWeights } from "@/hooks/usePeriods";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -164,6 +164,7 @@ function AnalyseScolairePage() {
   const academicYear = planInfo.academicYear;
 
   const { bulletin } = usePeriods();
+  const weights = useEvalWeights();
   const [mode, setMode] = useState<Mode>("classe");
   const [period, setPeriod] = useState("ANNUAL");
   const [classId, setClassId] = useState("");
@@ -229,8 +230,9 @@ function AnalyseScolairePage() {
       period,
       evaluationType: evalType === "all" ? null : evalType,
       subjectId: subjectId === "all" ? null : subjectId,
+      weights,
     }),
-    [academicYear, period, evalType, subjectId],
+    [academicYear, period, evalType, subjectId, weights],
   );
   const evalTypes = useMemo(() => availableEvaluationTypes(grades, { academicYear }), [grades, academicYear]);
 

@@ -2583,6 +2583,7 @@ export type Database = {
           last_activity_at: string | null
           logo_url: string | null
           name: string
+          evaluation_weights: Json
           period_count: number
           period_dates: Json
           period_system: string
@@ -2616,6 +2617,7 @@ export type Database = {
           last_activity_at?: string | null
           logo_url?: string | null
           name: string
+          evaluation_weights?: Json
           period_count?: number
           period_dates?: Json
           period_system?: string
@@ -2649,6 +2651,7 @@ export type Database = {
           last_activity_at?: string | null
           logo_url?: string | null
           name?: string
+          evaluation_weights?: Json
           period_count?: number
           period_dates?: Json
           period_system?: string

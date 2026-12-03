@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSchool } from "@/hooks/useSchool";
 import { normalizeConfig, entryPeriods, bulletinPeriods, periodsFor, windowsFor, type PeriodDates } from "@/lib/periods";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
+import { normalizeWeights, type EvalWeights } from "@/lib/rankings";
 
 /** Périodes d'évaluation de l'école courante (réglées dans Paramètres). */
 export function usePeriods() {
@@ -26,4 +27,11 @@ export function useSelectedPeriod(kind: "entry" | "bulletin" = "entry") {
     if (!list.some((p) => p.v === period)) setPeriod(firstPeriod);
   }, [list, period, firstPeriod]);
   return { period, setPeriod, list };
+}
+
+/** Pondération des types d'évaluation de l'école (composition, devoir…). */
+export function useEvalWeights(): EvalWeights {
+  const { school } = useSchool();
+  const raw = (school as any)?.evaluation_weights;
+  return useMemo(() => normalizeWeights(raw), [JSON.stringify(raw ?? null)]);
 }

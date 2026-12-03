@@ -8,7 +8,7 @@
  *
  * `maxScore` (10 ou 20) doit venir de `maxScoreForLevel()` (src/lib/grading.ts).
  */
-import { computeRanking, periodsFor, type RankedStudent } from "./rankings";
+import { computeRanking, periodsFor, type EvalWeights, type RankedStudent } from "./rankings";
 import { periodRank } from "./periods";
 
 /* ------------------------------------------------------------------ */
@@ -72,6 +72,8 @@ export interface AnalysisFilters {
   period?: string | null; // T1, T2, T3, S1, S2, ANNUAL
   evaluationType?: string | null; // ex. "composition"
   subjectId?: string | null;
+  /** Pondération par type d'évaluation (réglage de l'école). */
+  weights?: EvalWeights;
 }
 
 export function filterGrades(grades: any[], f: AnalysisFilters = {}): any[] {
@@ -124,7 +126,7 @@ export function groupProgression(
 ): { points: ProgressPoint[]; trend: Trend; delta: number | null } {
   const subs = subjectsFor(subjects, f);
   const points = availablePeriods(grades, f).map((period) => {
-    const ranked = computeRanking(students, filterGrades(grades, { ...f, period }), subs, maxScore);
+    const ranked = computeRanking(students, filterGrades(grades, { ...f, period }), subs, maxScore, f.weights);
     const avgs = ranked.map((r) => r.avg).filter((a): a is number => a != null);
     return { period, average: round2(mean(avgs)), graded: avgs.length };
   });
@@ -169,7 +171,7 @@ export function groupStats(
   f: AnalysisFilters = {},
 ): GroupStats {
   const subs = subjectsFor(subjects, f);
-  const ranked = computeRanking(students, filterGrades(grades, f), subs, maxScore);
+  const ranked = computeRanking(students, filterGrades(grades, f), subs, maxScore, f.weights);
   const avgs = ranked.map((r) => r.avg).filter((a): a is number => a != null);
   const th = passThreshold(maxScore);
   const passCount = avgs.filter((a) => a >= th).length;
@@ -298,7 +300,7 @@ export function studentSynthesis(
   const th = passThreshold(maxScore);
 
   const perPeriod = availablePeriods(grades, f).map((period) => {
-    const ranked = computeRanking(classStudents, filterGrades(grades, { ...f, period }), subs, maxScore);
+    const ranked = computeRanking(classStudents, filterGrades(grades, { ...f, period }), subs, maxScore, f.weights);
     return { period, row: ranked.find((r) => r.student.id === studentId) };
   });
 
