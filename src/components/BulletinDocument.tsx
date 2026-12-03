@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { usePeriods } from "@/hooks/usePeriods";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { maxScoreForLevel } from "@/lib/grading";
@@ -37,6 +38,7 @@ interface Props {
  */
 export function BulletinDocument({ studentId, classId, period, paged = false }: Props) {
   const { school, logoUrl } = useSchool();
+  const { cfg: periodCfg } = usePeriods();
   const documentRef = useMemo(() => newDocumentReference("BUL"), []);
 
   const { data: cls } = useQuery({
@@ -58,7 +60,7 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
       (await supabase.from("students").select("*").eq("class_id", classId).order("full_name")).data ?? [],
   });
 
-  const periods = useMemo(() => periodsFor(period), [period]);
+  const periods = useMemo(() => periodsFor(period, periodCfg), [period, periodCfg]);
   const ids = students.map((s: any) => s.id);
 
   const { data: allGrades = [] } = useQuery({

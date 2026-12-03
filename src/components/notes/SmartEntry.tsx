@@ -16,7 +16,7 @@ import { maxScoreForLevel } from "@/lib/grading";
 import { useScopedClassOptions, useScopedSubjects } from "@/hooks/useOptions";
 import { usePerStudentPlan, usePaidStudentIds } from "@/hooks/usePerStudentPlan";
 import {
-  DEFAULT_EVALUATION, ENTRY_PERIODS, EVALUATION_TYPES, fetchGradesFor,
+  DEFAULT_EVALUATION, EVALUATION_TYPES, fetchGradesFor,
   useClassStudents, useEntryGrades, useSaveGrades, useWorkContext,
   type DuplicateConflict, type SaveContext, type WorkContext,
 } from "@/hooks/useGradeEntry";
@@ -31,6 +31,8 @@ import { scoreText } from "./entry-shared";
 import { MarkAbsentButton, MarkAbsentDialog } from "./MarksAndValidation";
 import { useGradeMarks, useGradeValidations, useMarkActions } from "@/hooks/useGradeMarks";
 import { useRoles } from "@/hooks/useAuth";
+import { periodLabel } from "@/lib/periods";
+import { useSelectedPeriod } from "@/hooks/usePeriods";
 
 type Mode = "classe" | "eleve" | "intensive";
 const ALL = "all";
@@ -57,7 +59,7 @@ export function SmartEntry() {
   const [classId, setClassId] = useState("");
   const subjects: any[] = useScopedSubjects(classId);
   const [subjectId, setSubjectId] = useState("");
-  const [period, setPeriod] = useState("T1");
+  const { period, setPeriod, list: ENTRY_PERIODS } = useSelectedPeriod("entry");
   const [evalType, setEvalType] = useState<string>(DEFAULT_EVALUATION);
   const [mode, setMode] = useState<Mode>("classe");
   const [started, setStarted] = useState(false);
@@ -791,7 +793,7 @@ function ResumeBanner({
         <div className="flex-1 min-w-60">
           <div className="font-semibold">Vous avez une saisie en cours</div>
           <div className="text-sm text-muted-foreground">
-            Classe : {cls.name} · Matière : {sub} · Période : {ENTRY_PERIODS.find((p) => p.v === ctx.period)?.l} · Évaluation : {EVALUATION_TYPES.find((t) => t.v === ctx.evaluationType)?.l}
+            Classe : {cls.name} · Matière : {sub} · Période : {periodLabel(ctx.period)} · Évaluation : {EVALUATION_TYPES.find((t) => t.v === ctx.evaluationType)?.l}
           </div>
           {data && <div className="text-sm mt-1">Progression : {data.filled}/{data.expected} élèves</div>}
         </div>

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useSelectedPeriod } from "@/hooks/usePeriods";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/bulletins")({
 
 function BulletinsPage() {
   const [classId, setClassId] = useState("");
-  const [period, setPeriod] = useState("T1");
+  const { period, setPeriod, list: periodList } = useSelectedPeriod("bulletin");
   const [studentId, setStudentId] = useState("");
   const [preview, setPreview] = useState(false);
 
@@ -77,7 +78,7 @@ function BulletinsPage() {
             <Label>Période</Label>
             <Select value={period} onValueChange={setPeriod}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{BULLETIN_PERIODS.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}</SelectContent>
+              <SelectContent>{periodList.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}</SelectContent>
             </Select>
           </div>
           <div>

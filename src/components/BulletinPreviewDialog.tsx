@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { usePeriods } from "@/hooks/usePeriods";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,7 +28,9 @@ export function BulletinPreviewDialog({
   classId,
   defaultPeriod = "T1",
 }: Props) {
+  const { bulletin, firstPeriod } = usePeriods();
   const [period, setPeriod] = useState(defaultPeriod);
+  useEffect(() => { if (!bulletin.some((p) => p.v === period)) setPeriod(firstPeriod); }, [bulletin, period, firstPeriod]);
   const [zoom, setZoom] = useState(1);
   const [fit, setFit] = useState(1);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -67,7 +70,7 @@ export function BulletinPreviewDialog({
             <Select value={period} onValueChange={setPeriod}>
               <SelectTrigger className="w-[180px] h-9"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {BULLETIN_PERIODS.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}
+                {bulletin.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}
               </SelectContent>
             </Select>
             <div className="flex items-center gap-1">

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useSelectedPeriod } from "@/hooks/usePeriods";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,7 +43,7 @@ function ResultatsGenerauxPage() {
   const academicYear = planInfo.academicYear;
 
   const [mode, setMode] = useState<Mode>("classe");
-  const [period, setPeriod] = useState("T1");
+  const { period, setPeriod, list: periodList, cfg: periodCfg } = useSelectedPeriod("bulletin");
   const [classId, setClassId] = useState("");
   const [niveau, setNiveau] = useState<NiveauFilter>("Primaire");
 
@@ -72,7 +73,7 @@ function ResultatsGenerauxPage() {
     staleTime: 5 * 60_000,
   });
 
-  const periods = useMemo(() => periodsFor(period), [period]);
+  const periods = useMemo(() => periodsFor(period, periodCfg), [period, periodCfg]);
   const ids = students.map((s: any) => s.id);
 
   const { data: grades = [] } = useQuery({
@@ -199,7 +200,7 @@ function ResultatsGenerauxPage() {
               <Select value={period} onValueChange={setPeriod}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {BULLETIN_PERIODS.map((p) => (
+                  {periodList.map((p) => (
                     <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>
                   ))}
                 </SelectContent>

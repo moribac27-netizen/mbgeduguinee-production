@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { usePeriods } from "@/hooks/usePeriods";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -254,6 +255,7 @@ function NotesReport() {
   const [rows, setRows] = useState<Row[]>([]);
   const [classes, setClasses] = useState<Row[]>([]);
   const [classId, setClassId] = useState<string>("all");
+  const { entry: entryList } = usePeriods();
   const [term, setTerm] = useState<string>("all");
   const [loading, setLoading] = useState(false);
   const [excludedCount, setExcludedCount] = useState(0);
@@ -343,11 +345,7 @@ function NotesReport() {
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Toutes</SelectItem>
-                <SelectItem value="T1">Trimestre 1</SelectItem>
-                <SelectItem value="T2">Trimestre 2</SelectItem>
-                <SelectItem value="T3">Trimestre 3</SelectItem>
-                <SelectItem value="S1">Semestre 1</SelectItem>
-                <SelectItem value="S2">Semestre 2</SelectItem>
+                {entryList.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>

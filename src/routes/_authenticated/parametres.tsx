@@ -54,6 +54,7 @@ function SettingsPage() {
     if (error) return toast.error(error.message);
     toast.success("Paramètres enregistrés");
     qc.invalidateQueries({ queryKey: ["my-school"] });
+    qc.invalidateQueries({ queryKey: ["current-school-info"] });
   }
 
   if (!form) return <div className="p-8 text-muted-foreground">Chargement…</div>;
@@ -123,9 +124,22 @@ function SettingsPage() {
                   <SelectContent>
                     <SelectItem value="trimester">Trimestres (T1, T2, T3)</SelectItem>
                     <SelectItem value="semester">Semestres (S1, S2)</SelectItem>
+                    <SelectItem value="bimester">Périodes courtes — une évaluation tous les 2 mois (P1, P2…)</SelectItem>
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-muted-foreground mt-1">Ce choix décide des périodes proposées pour la saisie des notes, les bulletins, les classements et les rapports. Les notes déjà saisies ne sont pas modifiées.</p>
               </Field>
+              {form.period_system === "bimester" && (
+                <Field label="Nombre de périodes dans l'année">
+                  <Select value={String(form.period_count ?? 5)} onValueChange={(v) => set("period_count", Number(v))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {[2, 3, 4, 5, 6, 7, 8].map((n) => <SelectItem key={n} value={String(n)}>{n} périodes</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">Exemple : 5 périodes de 2 mois de septembre à juin. Le bulletin « Année complète » fait la moyenne de toutes les périodes.</p>
+                </Field>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

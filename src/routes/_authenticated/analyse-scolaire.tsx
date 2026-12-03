@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { usePeriods } from "@/hooks/usePeriods";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -162,6 +163,7 @@ function AnalyseScolairePage() {
   const { info: planInfo } = usePerStudentPlan();
   const academicYear = planInfo.academicYear;
 
+  const { bulletin } = usePeriods();
   const [mode, setMode] = useState<Mode>("classe");
   const [period, setPeriod] = useState("ANNUAL");
   const [classId, setClassId] = useState("");
@@ -378,7 +380,7 @@ function AnalyseScolairePage() {
               <Select value={period} onValueChange={setPeriod}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {BULLETIN_PERIODS.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}
+                  {bulletin.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

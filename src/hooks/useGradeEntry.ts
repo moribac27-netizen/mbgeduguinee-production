@@ -13,11 +13,7 @@ export const EVALUATION_TYPES = [
   { v: "examen", l: "Examen" },
 ] as const;
 export const DEFAULT_EVALUATION = "composition";
-export const ENTRY_PERIODS = [
-  { v: "T1", l: "Trimestre 1" },
-  { v: "T2", l: "Trimestre 2" },
-  { v: "T3", l: "Trimestre 3" },
-] as const;
+export { entryPeriods } from "@/lib/periods";
 
 const PAGE = 1000; // limite de lignes par requête côté Supabase
 const CHUNK = 100;

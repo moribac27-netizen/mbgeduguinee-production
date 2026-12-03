@@ -9,6 +9,7 @@
  * `maxScore` (10 ou 20) doit venir de `maxScoreForLevel()` (src/lib/grading.ts).
  */
 import { computeRanking, periodsFor, type RankedStudent } from "./rankings";
+import { periodRank } from "./periods";
 
 /* ------------------------------------------------------------------ */
 /* Utilitaires                                                         */
@@ -84,12 +85,10 @@ export function filterGrades(grades: any[], f: AnalysisFilters = {}): any[] {
   );
 }
 
-const BASE_PERIODS = ["T1", "T2", "T3"];
-
-/** Périodes (T1, T2, T3) pour lesquelles il existe réellement des notes. */
+/** Périodes (T1–T3, S1–S2, P1–P8) pour lesquelles il existe réellement des notes. */
 export function availablePeriods(grades: any[], f: AnalysisFilters = {}): string[] {
   const present = new Set(filterGrades(grades, { ...f, period: null }).map((g) => g.period));
-  return BASE_PERIODS.filter((p) => present.has(p));
+  return [...present].filter((p): p is string => typeof p === "string" && /^[TSP]\d+$/.test(p)).sort((a, b) => periodRank(a) - periodRank(b));
 }
 
 /** Types d'évaluation réellement présents (pour alimenter le filtre). */

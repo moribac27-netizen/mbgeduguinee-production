@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { usePeriods } from "@/hooks/usePeriods";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -28,6 +29,7 @@ const KINDS: Array<{ kind: ExportKind; desc: string }> = [
 function ImportExportPage() {
   const { info: plan } = usePerStudentPlan();
   const { isUnlocked } = usePaidStudentIds(plan.schoolId, plan.academicYear, plan.isPerStudent);
+  const { entry: entryList } = usePeriods();
   const [format, setFormat] = useState<ExportFormat>("xlsx");
   const [period, setPeriod] = useState("all");
   const [year, setYear] = useState(getCurrentAcademicYear());
@@ -87,7 +89,7 @@ function ImportExportPage() {
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Toutes</SelectItem>
-                {["T1", "T2", "T3"].map((p) => <SelectItem key={p} value={p}>Trimestre {p[1]}</SelectItem>)}
+                {entryList.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
