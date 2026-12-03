@@ -15,7 +15,7 @@ import {
 import { TrendingUp, TrendingDown, Minus, Award, Target, BarChart3 } from "lucide-react";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
 
-const PERIOD_ORDER = ["T1", "T2", "T3", "S1", "S2", "ANNUAL"];
+const PERIOD_ORDER = ["T1", "T2", "T3", "S1", "S2", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "ANNUAL"];
 const PERIOD_LABEL: Record<string, string> = {
   T1: "Trim. 1",
   T2: "Trim. 2",

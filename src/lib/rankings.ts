@@ -9,17 +9,13 @@
  * d'une moyenne ou d'un rang doit importer `computeRanking` d'ici.
  */
 
-export const BULLETIN_PERIODS = [
-  { v: "T1", l: "1er Trimestre" },
-  { v: "T2", l: "2ème Trimestre" },
-  { v: "T3", l: "3ème Trimestre" },
-  { v: "S1", l: "1er Semestre" },
-  { v: "S2", l: "2ème Semestre" },
-  { v: "ANNUAL", l: "Année complète" },
-];
+import { bulletinPeriods, periodLabel as _periodLabel, periodsFor as _periodsFor, type PeriodConfig } from "./periods";
+
+/** Périodes par défaut (trimestres). Pour une école précise, utiliser usePeriods().bulletin. */
+export const BULLETIN_PERIODS = bulletinPeriods();
 
 export function periodLabel(period: string) {
-  return BULLETIN_PERIODS.find((p) => p.v === period)?.l ?? period;
+  return _periodLabel(period);
 }
 
 export function appreciation(note: number | null, max: 10 | 20 = 20): string {
@@ -45,11 +41,9 @@ export function decision(avg: number | null, level: string, max: 10 | 20 = 20): 
   return "Exclusion / Réorientation";
 }
 
-export function periodsFor(period: string): string[] {
-  if (period === "S1") return ["T1", "T2"];
-  if (period === "S2") return ["T3"];
-  if (period === "ANNUAL") return ["T1", "T2", "T3"];
-  return [period];
+/** Codes de notes à rassembler pour une période ; `cfg` = réglage de l'école. */
+export function periodsFor(period: string, cfg?: PeriodConfig): string[] {
+  return _periodsFor(period, cfg);
 }
 
 export interface SubjectAvg {

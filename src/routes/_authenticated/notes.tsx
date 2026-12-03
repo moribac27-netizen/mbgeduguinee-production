@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useSelectedPeriod } from "@/hooks/usePeriods";
+import { PeriodReminder } from "@/components/PeriodReminder";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +36,7 @@ function NotesPage() {
   const [view, setView] = useState<"smart" | "classic">("smart");
   return (
     <div className="space-y-4">
+      <PeriodReminder />
       <Tabs value={view} onValueChange={(v) => setView(v as "smart" | "classic")}>
         <TabsList>
           <TabsTrigger value="smart">Saisie intelligente</TabsTrigger>
@@ -58,7 +61,7 @@ function NotesPage() {
 function ClassicNotesView() {
   const qc = useQueryClient();
   const [classId, setClassId] = useState<string>("");
-  const [period, setPeriod] = useState("T1");
+  const { period, setPeriod, list: entryList } = useSelectedPeriod("entry");
   const [open, setOpen] = useState(false);
 
   const { classes } = useScopedClassOptions();
@@ -130,7 +133,7 @@ function ClassicNotesView() {
             <Label>Période</Label>
             <Select value={period} onValueChange={setPeriod}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{["T1","T2","T3"].map((p) => <SelectItem key={p} value={p}>Trimestre {p[1]}</SelectItem>)}</SelectContent>
+              <SelectContent>{entryList.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}</SelectContent>
             </Select>
           </div>
         </CardContent>

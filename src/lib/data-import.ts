@@ -229,11 +229,11 @@ async function buildGradesPreview(grid: string[][], idx: Record<string, number>,
     if (line.every((c) => c === "")) continue;
     const get = (k: string) => (idx[k] !== undefined ? (line[idx[k]] ?? "") : "");
     const errs: string[] = [];
-    const mat = get("matricule"), sn = get("subject_name"), per = get("period").toUpperCase().replace(/^TRIMESTRE\s*/, "T"), type = norm(get("evaluation_type")) || "composition", rawScore = get("score");
+    const mat = get("matricule"), sn = get("subject_name"), per = get("period").toUpperCase().trim().replace(/^TRIMESTRE\s*/, "T").replace(/^SEMESTRE\s*/, "S").replace(/^P[ÉE]RIODE\s*/, "P"), type = norm(get("evaluation_type")) || "composition", rawScore = get("score");
     const sid = mat ? stMap.get(norm(mat)) : undefined, sub = sn ? sbMap.get(norm(sn)) : undefined;
     if (!mat) errs.push("« Matricule » est obligatoire."); else if (!sid) errs.push(`Élève introuvable : « ${mat} ».`);
     if (!sn) errs.push("« Matière » est obligatoire."); else if (sub === undefined) errs.push(`Matière introuvable : « ${sn} ».`); else if (sub === null) errs.push(`Plusieurs matières portent le nom « ${sn} ».`);
-    if (!["T1", "T2", "T3"].includes(per)) errs.push("Période invalide (T1, T2 ou T3).");
+    if (!/^(T[1-3]|S[1-2]|P[1-8])$/.test(per)) errs.push("Période invalide (T1–T3, S1–S2 ou P1–P8).");
     const score = rawScore === "" ? null : Number(rawScore.replace(/\s/g, "").replace(",", "."));
     if (score === null) errs.push("Note absente : une cellule vide n'est jamais importée comme 0."); else if (Number.isNaN(score) || score < 0) errs.push("Note invalide.");
     const key = `${sid}|${sub}|${per}|${type}`;
