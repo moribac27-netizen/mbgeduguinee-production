@@ -18,7 +18,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { id: "notes", label: "Notes", icon: "clipboard", pages: [
     { to: "/notes", label: "Notes" }, { to: "/examens", label: "Examens" }, { to: "/cours", label: "Cours en ligne" } ] },
   { id: "resultats", label: "Résultats", icon: "trophy", pages: [
-    { to: "/resultats-generaux", label: "Listes générales" }, { to: "/analyse-scolaire", label: "Analyse scolaire" } ] },
+    { to: "/resultats-generaux", label: "Listes générales" }, { to: "/analyse-scolaire", label: "Analyse scolaire" }, { to: "/risques", label: "Risques élèves" } ] },
   { id: "calendrier", label: "Calendrier", icon: "calendar", pages: [
     { to: "/calendrier", label: "Calendrier" }, { to: "/evenements", label: "Événements" } ] },
   { id: "communication", label: "Communication", icon: "message", pages: [
