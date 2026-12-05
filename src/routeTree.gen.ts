@@ -41,6 +41,7 @@ import { Route as AuthenticatedEnseignantsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedPersonnelRouteImport } from './routes/_authenticated/personnel'
 import { Route as AuthenticatedEvenementsRouteImport } from './routes/_authenticated/evenements'
 import { Route as AuthenticatedCoursRouteImport } from './routes/_authenticated/cours'
+import { Route as AuthenticatedStocksRouteImport } from './routes/_authenticated/stocks'
 import { Route as AuthenticatedExamensRouteImport } from './routes/_authenticated/examens'
 import { Route as AuthenticatedImportExportRouteImport } from './routes/_authenticated/import-export'
 import { Route as AuthenticatedInfirmerieRouteImport } from './routes/_authenticated/infirmerie'
@@ -236,6 +237,11 @@ const AuthenticatedCoursRoute = AuthenticatedCoursRouteImport.update({
   path: '/cours',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStocksRoute = AuthenticatedStocksRouteImport.update({
+  id: '/stocks',
+  path: '/stocks',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedExamensRoute = AuthenticatedExamensRouteImport.update({
   id: '/examens',
   path: '/examens',
@@ -383,6 +389,7 @@ export interface FileRoutesByFullPath {
   '/personnel': typeof AuthenticatedPersonnelRoute
   '/evenements': typeof AuthenticatedEvenementsRoute
   '/cours': typeof AuthenticatedCoursRoute
+  '/stocks': typeof AuthenticatedStocksRoute
   '/examens': typeof AuthenticatedExamensRoute
   '/import-export': typeof AuthenticatedImportExportRoute
   '/infirmerie': typeof AuthenticatedInfirmerieRoute
@@ -438,6 +445,7 @@ export interface FileRoutesByTo {
   '/personnel': typeof AuthenticatedPersonnelRoute
   '/evenements': typeof AuthenticatedEvenementsRoute
   '/cours': typeof AuthenticatedCoursRoute
+  '/stocks': typeof AuthenticatedStocksRoute
   '/examens': typeof AuthenticatedExamensRoute
   '/import-export': typeof AuthenticatedImportExportRoute
   '/infirmerie': typeof AuthenticatedInfirmerieRoute
@@ -495,6 +503,7 @@ export interface FileRoutesById {
   '/_authenticated/personnel': typeof AuthenticatedPersonnelRoute
   '/_authenticated/evenements': typeof AuthenticatedEvenementsRoute
   '/_authenticated/cours': typeof AuthenticatedCoursRoute
+  '/_authenticated/stocks': typeof AuthenticatedStocksRoute
   '/_authenticated/examens': typeof AuthenticatedExamensRoute
   '/_authenticated/import-export': typeof AuthenticatedImportExportRoute
   '/_authenticated/infirmerie': typeof AuthenticatedInfirmerieRoute
@@ -552,6 +561,7 @@ export interface FileRouteTypes {
     | '/personnel'
     | '/evenements'
     | '/cours'
+    | '/stocks'
     | '/examens'
     | '/import-export'
     | '/infirmerie'
@@ -607,6 +617,7 @@ export interface FileRouteTypes {
     | '/personnel'
     | '/evenements'
     | '/cours'
+    | '/stocks'
     | '/examens'
     | '/import-export'
     | '/infirmerie'
@@ -663,6 +674,7 @@ export interface FileRouteTypes {
     | '/_authenticated/personnel'
     | '/_authenticated/evenements'
     | '/_authenticated/cours'
+    | '/_authenticated/stocks'
     | '/_authenticated/examens'
     | '/_authenticated/import-export'
     | '/_authenticated/infirmerie'
@@ -924,6 +936,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCoursRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/stocks': {
+      id: '/_authenticated/stocks'
+      path: '/stocks'
+      fullPath: '/stocks'
+      preLoaderRoute: typeof AuthenticatedStocksRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/examens': {
       id: '/_authenticated/examens'
       path: '/examens'
@@ -1108,6 +1127,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPersonnelRoute: typeof AuthenticatedPersonnelRoute
   AuthenticatedEvenementsRoute: typeof AuthenticatedEvenementsRoute
   AuthenticatedCoursRoute: typeof AuthenticatedCoursRoute
+  AuthenticatedStocksRoute: typeof AuthenticatedStocksRoute
   AuthenticatedExamensRoute: typeof AuthenticatedExamensRoute
   AuthenticatedImportExportRoute: typeof AuthenticatedImportExportRoute
   AuthenticatedInfirmerieRoute: typeof AuthenticatedInfirmerieRoute
@@ -1157,6 +1177,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPersonnelRoute: AuthenticatedPersonnelRoute,
   AuthenticatedEvenementsRoute: AuthenticatedEvenementsRoute,
   AuthenticatedCoursRoute: AuthenticatedCoursRoute,
+  AuthenticatedStocksRoute: AuthenticatedStocksRoute,
   AuthenticatedExamensRoute: AuthenticatedExamensRoute,
   AuthenticatedImportExportRoute: AuthenticatedImportExportRoute,
   AuthenticatedInfirmerieRoute: AuthenticatedInfirmerieRoute,
