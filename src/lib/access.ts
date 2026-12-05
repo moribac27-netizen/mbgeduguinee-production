@@ -43,6 +43,7 @@ export const ROUTE_ACCESS: Array<{ prefix: string; roles: AppRole[] | "*" }> = [
   { prefix: "/bibliotheque", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "bibliothecaire"] },
   { prefix: "/discipline", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "surveillant"] }, // module Discipline (Prompt 1)
   { prefix: "/infirmerie", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "infirmerie"] },
+  { prefix: "/previsions", roles: ["admin", "directeur", "comptable"] }, // prévisions financières
   { prefix: "/risques", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "comptable"] }, // indicateurs de risque élève (mode observation)
   { prefix: "/stocks", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "comptable", "secretariat"] }, // module Stocks et fournitures
   { prefix: "/transport", roles: ["admin", "directeur", "comptable", "responsable_transport"] },
