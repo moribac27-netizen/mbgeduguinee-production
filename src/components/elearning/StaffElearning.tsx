@@ -181,20 +181,25 @@ function Assignments({ classId, ay, subjects, subjName }: { classId: string; ay:
   const empty = { title: "", instructions: "", due_at: "", max_score: "20", subject_id: "", published: true };
   const [f, setF] = useState(empty);
   const [grading, setGrading] = useState<any | null>(null);
+  const [attach, setAttach] = useState<File | null>(null);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const max = Number(f.max_score.replace(",", "."));
     if (!Number.isFinite(max) || max <= 0) return toast.error("Barème invalide.");
     setBusy(true);
+    let up: any = null;
+    try {
+      if (attach) up = await uploadFile(attach, classId);
+    } catch (err: any) { setBusy(false); return toast.error(err?.message ?? "Échec de l'envoi du fichier"); }
     const { error } = await db.from("elearning_assignments").insert({
       class_id: classId, subject_id: f.subject_id || null, title: f.title.trim(), instructions: f.instructions.trim() || null,
-      due_at: f.due_at ? new Date(f.due_at).toISOString() : null, max_score: max, published: f.published, academic_year: ay,
+      due_at: f.due_at ? new Date(f.due_at).toISOString() : null, max_score: max, published: f.published, academic_year: ay, ...(up ?? {}),
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { await removeStoredFile(up?.storage_path); return toast.error(error.message); }
     toast.success("Devoir créé.");
-    setOpen(false); setF(empty);
+    setOpen(false); setF(empty); setAttach(null);
     qc.invalidateQueries({ queryKey: key });
   }
   async function remove(a: any) {
@@ -202,7 +207,7 @@ function Assignments({ classId, ay, subjects, subjName }: { classId: string; ay:
     const { data: subs } = await db.from("elearning_submissions").select("storage_path").eq("assignment_id", a.id);
     const { error } = await db.from("elearning_assignments").delete().eq("id", a.id);
     if (error) return toast.error(error.message);
-    await Promise.all((subs ?? []).map((s: any) => removeStoredFile(s.storage_path)));
+    await Promise.all([a.storage_path, ...(subs ?? []).map((s: any) => s.storage_path)].map((p) => removeStoredFile(p)));
     qc.invalidateQueries({ queryKey: key });
     qc.invalidateQueries({ queryKey: ["el-sub-counts", classId, ay] });
   }
@@ -237,6 +242,7 @@ function Assignments({ classId, ay, subjects, subjName }: { classId: string; ay:
               </div>
             </div>
             {a.instructions && <p className="text-sm whitespace-pre-wrap text-muted-foreground">{a.instructions}</p>}
+            {a.storage_path && <Button size="sm" variant="outline" onClick={() => openStoredFile(a.storage_path)}>{a.file_name ?? "Fichier joint"}</Button>}
           </CardContent></Card>
         ))}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -249,6 +255,7 @@ function Assignments({ classId, ay, subjects, subjName }: { classId: string; ay:
               <div><Label>Matière</Label><SubjectSelect value={f.subject_id} onChange={(v) => setF({ ...f, subject_id: v })} subjects={subjects} /></div>
               <div><Label>Barème (sur)</Label><Input inputMode="decimal" value={f.max_score} onChange={(e) => setF({ ...f, max_score: e.target.value })} /></div>
             </div>
+            <div><Label>Fichier joint (facultatif, 10 Mo max)</Label><Input type="file" accept={ACCEPT_ATTR} onChange={(e) => setAttach(e.target.files?.[0] ?? null)} /></div>
             <div><Label>Date limite (facultatif)</Label><Input type="datetime-local" value={f.due_at} onChange={(e) => setF({ ...f, due_at: e.target.value })} /></div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.published} onChange={(e) => setF({ ...f, published: e.target.checked })} />Publier tout de suite</label>
             <DialogFooter><Button type="submit" disabled={busy}>{busy && <Loader2 className="size-4 mr-1 animate-spin" />}Créer</Button></DialogFooter>
