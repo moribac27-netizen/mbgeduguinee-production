@@ -72,6 +72,7 @@ export function FamilyElearning({ studentId, classId, canSubmit, locked = false 
                   <Badge variant={st === "non_rendu" ? "outline" : st === "rendu_en_retard" ? "destructive" : "secondary"}>{STATUS_LABEL[st]}</Badge>
                 </div>
                 {a.instructions && <p className="text-sm whitespace-pre-wrap text-muted-foreground">{a.instructions}</p>}
+                {a.storage_path && <Button size="sm" variant="outline" onClick={() => openStoredFile(a.storage_path)}>{a.file_name ?? "Fichier joint"}</Button>}
                 {sub?.score !== null && sub?.score !== undefined && (
                   <div className="text-sm rounded bg-muted/40 p-2"><b>Note : {Number(sub.score)} / {Number(a.max_score)}</b>{sub.feedback && <> — {sub.feedback}</>}</div>
                 )}
