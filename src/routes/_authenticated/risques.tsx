@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/hooks/useAuth";
 import { todayConakry, useStudentRisks, type StudentRisk } from "@/hooks/useStudentRisks";
 import { LEVEL_LABEL, RISK_LABEL, RISK_RULES, weekStart, worstLevel, type RiskLevel, type RiskType } from "@/lib/risk";
+import { ML_REQUIREMENTS, readiness } from "@/lib/risk-ml";
 
 const db = supabase as any;
 
@@ -154,6 +155,12 @@ function RisquesPage() {
             </table>
           </div>
         )}
+      </section>
+
+      <section className="rounded-lg border p-3 text-sm space-y-1">
+        <h2 className="font-semibold">Modèle statistique : inactif</h2>
+        <p className="text-muted-foreground">Un modèle d'apprentissage est prêt, mais il ne s'active que s'il est validé sur des données jamais vues : au moins {ML_REQUIREMENTS.minLabeled} élèves dont l'issue de l'année est connue, répartis sur {ML_REQUIREMENTS.minYears} années scolaires, et des résultats suffisamment précis et bien calibrés. Tant que ce n'est pas le cas, aucune probabilité n'est affichée.</p>
+        <p className="text-muted-foreground">Avancement : {readiness([]).missing.length > 0 ? `${nWeeks} semaine(s) d'observation enregistrée(s) ; aucune année scolaire terminée avec issue connue pour l'instant.` : ""}</p>
       </section>
 
       <details className="rounded-lg border p-3 text-sm">
