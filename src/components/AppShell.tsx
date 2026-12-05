@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, ClipboardList,
   CreditCard, Megaphone, LogOut, Menu, X, School, FileText, CalendarDays, UserCheck,
-  Calculator, Wallet, ScrollText, Library, Package, Link2, Settings, MessageSquare, BarChart3, History, DatabaseBackup, ShieldCheck,
+  Calculator, Wallet, ScrollText, Library, Package, TrendingUp, Link2, Settings, MessageSquare, BarChart3, History, DatabaseBackup, ShieldCheck,
   Coins, Tags, Home, KeyRound, IdCard, BookMarked, HeartPulse, Bus, UtensilsCrossed, Baby, Briefcase, ShieldAlert, Users2, Trophy, FileSpreadsheet,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -54,6 +54,7 @@ const STAFF_NAV = [
   { to: "/cotisations", label: "Cotisations", icon: Coins },
   { to: "/mon-forfait", label: "Mon forfait", icon: Coins },
   { to: "/comptabilite", label: "Comptabilité", icon: Calculator },
+  { to: "/previsions", label: "Prévisions", icon: TrendingUp },
   { to: "/salaires", label: "Salaires", icon: Wallet },
   { to: "/bibliotheque", label: "Bibliothèque", icon: Library },
   { to: "/stocks", label: "Stocks", icon: Package },
