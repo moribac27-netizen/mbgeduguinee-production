@@ -37,6 +37,7 @@ export const ROUTE_ACCESS: Array<{ prefix: string; roles: AppRole[] | "*" }> = [
   { prefix: "/emploi-du-temps", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "enseignant", "surveillant", "secretariat"] },
   { prefix: "/presences", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "enseignant", "surveillant"] },
   { prefix: "/notes", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "enseignant"] },
+  { prefix: "/cours", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "enseignant"] }, // module E-learning
   { prefix: "/examens", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "enseignant"] },
   { prefix: "/bulletins", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "enseignant"] },
   { prefix: "/bibliotheque", roles: ["admin", "directeur", "directeur_etudes", "proviseur", "bibliothecaire"] },

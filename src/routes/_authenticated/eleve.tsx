@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Eye, GraduationCap, CreditCard, UserCheck, CalendarDays, Megaphone, FileText } from "lucide-react";
+import { Eye, GraduationCap, CreditCard, UserCheck, CalendarDays, Megaphone, FileText, BookOpen } from "lucide-react";
+import { FamilyElearning } from "@/components/elearning/FamilyElearning";
 import { maxScoreForLevel } from "@/lib/grading";
 import { StudentPhoto } from "@/components/StudentPhoto";
 import { BulletinAnalytics } from "@/components/BulletinAnalytics";
@@ -178,6 +179,7 @@ function StudentDashboard({ student }: { student: any }) {
           <TabsTrigger value="presences"><UserCheck className="size-4 mr-1" />Présences</TabsTrigger>
           <TabsTrigger value="edt"><CalendarDays className="size-4 mr-1" />Emploi du temps</TabsTrigger>
           <TabsTrigger value="bulletin"><FileText className="size-4 mr-1" />Bulletin</TabsTrigger>
+          <TabsTrigger value="cours"><BookOpen className="size-4 mr-1" />Cours</TabsTrigger>
           <TabsTrigger value="annonces"><Megaphone className="size-4 mr-1" />Annonces</TabsTrigger>
         </TabsList>
 
@@ -287,6 +289,10 @@ function StudentDashboard({ student }: { student: any }) {
             )}
           </CardContent></Card>
           )}
+        </TabsContent>
+
+        <TabsContent value="cours">
+          <FamilyElearning studentId={student.id} classId={student.class_id ?? null} canSubmit locked={contentLocked} />
         </TabsContent>
 
         <TabsContent value="annonces">

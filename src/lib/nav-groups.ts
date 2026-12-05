@@ -16,7 +16,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { id: "personnel", label: "Personnel", icon: "id", pages: [
     { to: "/personnel", label: "Personnel & RH" }, { to: "/enseignants", label: "Enseignants" }, { to: "/affectations", label: "Affectations" } ] },
   { id: "notes", label: "Notes", icon: "clipboard", pages: [
-    { to: "/notes", label: "Notes" }, { to: "/examens", label: "Examens" } ] },
+    { to: "/notes", label: "Notes" }, { to: "/examens", label: "Examens" }, { to: "/cours", label: "Cours en ligne" } ] },
   { id: "resultats", label: "Résultats", icon: "trophy", pages: [
     { to: "/resultats-generaux", label: "Listes générales" }, { to: "/analyse-scolaire", label: "Analyse scolaire" } ] },
   { id: "calendrier", label: "Calendrier", icon: "calendar", pages: [
