@@ -26,6 +26,12 @@ describe("regroupements du menu", () => {
     const cal = NAV_GROUPS.find((g) => g.id === "calendrier")!;
     expect(visiblePages(cal, ["parent"] as any, false).length).toBe(2);
   });
+  test("cours en ligne : réservé à la direction et aux enseignants", () => {
+    const notes = NAV_GROUPS.find((g) => g.id === "notes")!;
+    expect(visiblePages(notes, ["enseignant"] as any, false).map((p) => p.to)).toContain("/cours");
+    expect(visiblePages(notes, ["secretariat"] as any, false).map((p) => p.to)).not.toContain("/cours");
+    expect(visiblePages(notes, ["parent"] as any, false).map((p) => p.to)).not.toContain("/cours");
+  });
   test("aucune page supprimée du menu n'est perdue : elles restent toutes dans un groupe", () => {
     for (const to of ["/directeur"]) expect(GROUPED_PATHS.has(to)).toBe(false);
     for (const to of ["/cartes", "/sortie-eleve", "/matieres", "/examens", "/annonces", "/evenements", "/affectations", "/enseignants", "/analyse-scolaire", "/journal", "/sauvegarde", "/import-export", "/personnalisation-recu", "/collaborateurs"]) expect(GROUPED_PATHS.has(to)).toBe(true);
