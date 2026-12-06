@@ -36,7 +36,7 @@ function Stepper({ current }: { current: 1 | 2 }) {
         const active = n === current;
         return (
           <li key={label} className="flex items-center gap-2">
-            <span className={`flex size-7 items-center justify-center rounded-full border text-xs font-bold ${done ? "border-[#19B5A5] bg-[#19B5A5] text-[#06251f]" : active ? "border-[#0B1F3A] bg-[#0B1F3A] text-white" : "bg-white text-muted-foreground"}`}>
+            <span className={`flex size-7 items-center justify-center rounded-full border text-xs font-bold ${done ? "border-[#06B6D4] bg-[#06B6D4] text-[#04222b]" : active ? "border-[#0B57D0] bg-[#0B57D0] text-white" : "bg-white text-muted-foreground"}`}>
               {done ? <Check className="size-4" /> : n}
             </span>
             <span className={active ? "font-semibold" : "text-muted-foreground"}>{label}</span>
@@ -117,11 +117,11 @@ function CreateSchoolOffer() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F9FC] text-[#0B1F3A]">
+    <div className="min-h-screen bg-[#F5F9FF] text-[#0B1F3A]">
       <header className="border-b bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 lg:px-8">
           <Link to="/" className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-[#0B1F3A] text-white shadow-sm"><School className="size-5" /></div>
+            <div className="flex size-10 items-center justify-center rounded-xl bg-[#0B57D0] text-white shadow-sm"><School className="size-5" /></div>
             <div><div className="font-display font-bold leading-none">MBGEduGuinée</div><div className="mt-1 text-xs text-muted-foreground">Gestion scolaire</div></div>
           </Link>
           <Button variant="ghost" asChild className="text-[#0B1F3A]"><Link to="/"><ArrowLeft className="mr-2 size-4" /> Accueil</Link></Button>
@@ -133,7 +133,7 @@ function CreateSchoolOffer() {
           <>
             <Stepper current={1} />
             <div className="mx-auto max-w-2xl text-center">
-              <Badge variant="secondary" className="border-[#19B5A5]/20 bg-[#EAF7F5] text-[#0B1F3A]">Étape 1 sur 3</Badge>
+              <Badge variant="secondary" className="border-[#06B6D4]/20 bg-[#E6F7FB] text-[#0B1F3A]">Étape 1 sur 3</Badge>
               <h1 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Choisissez l'offre de votre établissement</h1>
               <p className="mt-3 leading-7 text-muted-foreground">Le tarif est par élève et par année scolaire. Vous devez sélectionner une offre pour continuer ; elle pourra être modifiée ensuite par l'administration de la plateforme.</p>
             </div>
@@ -141,9 +141,9 @@ function CreateSchoolOffer() {
               {offers.map((o) => {
                 const featured = o.code === "standard";
                 return (
-                  <Card key={o.code} className={featured ? "relative border-[#19B5A5] shadow-xl" : "border-[#0B1F3A]/15 shadow-sm"}>
+                  <Card key={o.code} className={featured ? "relative border-[#06B6D4] shadow-xl" : "border-[#0B1F3A]/15 shadow-sm"}>
                     <CardContent className="flex h-full flex-col p-7">
-                      {featured && <Badge className="absolute -top-3 left-7 bg-[#19B5A5] text-[#06251f]">Le plus choisi</Badge>}
+                      {featured && <Badge className="absolute -top-3 left-7 bg-[#06B6D4] text-[#04222b]">Le plus choisi</Badge>}
                       <div className="text-sm font-medium text-muted-foreground">Offre {o.name}</div>
                       <div className="mt-2 font-display text-4xl font-bold">{formatPublicGNF(o.price).replace(" GNF", "")} <span className="text-lg">GNF</span></div>
                       <div className="mt-1 text-sm text-muted-foreground">par élève / an</div>
@@ -165,7 +165,7 @@ function CreateSchoolOffer() {
             <Stepper current={2} />
             <div className="mx-auto max-w-2xl">
               <div className="text-center">
-                <Badge variant="secondary" className="border-[#19B5A5]/20 bg-[#EAF7F5] text-[#0B1F3A]">Étape 2 sur 3</Badge>
+                <Badge variant="secondary" className="border-[#06B6D4]/20 bg-[#E6F7FB] text-[#0B1F3A]">Étape 2 sur 3</Badge>
                 <h1 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Confirmez votre offre</h1>
               </div>
               <Card className="mt-8 border-[#0B1F3A]/15 shadow-xl">
@@ -179,7 +179,7 @@ function CreateSchoolOffer() {
                       <div className="mt-1 text-sm text-muted-foreground">Facturation mensuelle · valable du {formatDateFr(selected.flat.validFrom)} au {formatDateFr(selected.flat.validUntil)} (année scolaire {selected.flat.yearLabel})</div>
                       {selected.flat.freeMonths > 0 && <div className="mt-1 text-sm text-muted-foreground">Paiement annuel possible : {formatPublicGNF(selected.flat.annualPrice)} ({selected.flat.freeMonths} mois offerts)</div>}
                       <FlatSimulation offerCode={selected.code} />
-                      <p className="mt-3 rounded-lg border border-[#19B5A5]/40 bg-[#F3FBF9] p-3 text-xs">Votre établissement sera créé maintenant ; le paiement se fait à l'étape suivante, sur la page « Finalisez votre abonnement ».</p>
+                      <p className="mt-3 rounded-lg border border-[#06B6D4]/40 bg-[#EFFAFD] p-3 text-xs">Votre établissement sera créé maintenant ; le paiement se fait à l'étape suivante, sur la page « Finalisez votre abonnement ».</p>
                     </>
                   ) : (
                     <>
@@ -199,7 +199,7 @@ function CreateSchoolOffer() {
                   )}
                   <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
                     <Button variant="outline" onClick={change}><ArrowLeft className="mr-2 size-4" /> Changer d'offre</Button>
-                    <Button className="bg-[#0B1F3A] text-white hover:bg-[#123B68]" onClick={next} disabled={!!selected.flat && !accepted}>Continuer <ArrowRight className="ml-2 size-4" /></Button>
+                    <Button className="bg-[#0B57D0] text-white hover:bg-[#0A4BB5]" onClick={next} disabled={!!selected.flat && !accepted}>Continuer <ArrowRight className="ml-2 size-4" /></Button>
                   </div>
                 </CardContent>
               </Card>
