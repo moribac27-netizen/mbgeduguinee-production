@@ -24,8 +24,11 @@ function TeachersPage() {
 
   async function remove(id: string) {
     if (!confirm("Supprimer ?")) return;
-    await supabase.from("teachers").delete().eq("id", id);
+    const { error } = await supabase.from("teachers").delete().eq("id", id);
+    if (error) return toast.error(`Suppression impossible : ${error.message}`);
+    toast.success("Enseignant supprimé");
     qc.invalidateQueries({ queryKey: ["teachers"] });
+    qc.invalidateQueries({ queryKey: ["teachers-lite"] });
   }
 
   const totalSalary = teachers.reduce((s: number, t: any) => s + Number(t.monthly_salary || 0), 0);

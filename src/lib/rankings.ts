@@ -133,9 +133,10 @@ export function computeRanking(
       const perSubject: SubjectAvg[] = subjects.map((sub: any) => {
         const gs = sg.filter((x: any) => x.subject_id === sub.id);
         const avg = subjectAverage(gs, weights);
-        if (avg != null) {
-          totalW += avg * Number(sub.coefficient);
-          totalC += Number(sub.coefficient);
+        const coef = Number(sub.coefficient);
+        if (avg != null && Number.isFinite(avg) && Number.isFinite(coef)) {
+          totalW += avg * coef;
+          totalC += coef;
         }
         return { subject: sub, avg, appreciation: appreciation(avg, maxScore) };
       });
@@ -144,5 +145,13 @@ export function computeRanking(
     })
     .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
 
-  return computed.map((r, i) => ({ ...r, rank: r.avg != null ? i + 1 : null }));
+  // Ex æquo : même rang pour des moyennes identiques à 2 décimales (classement « olympique » : 1, 1, 3).
+  let lastKey: number | null = null;
+  let lastRank = 0;
+  return computed.map((r, i) => {
+    if (r.avg == null) return { ...r, rank: null };
+    const key = Math.round(r.avg * 100);
+    if (key !== lastKey) { lastRank = i + 1; lastKey = key; }
+    return { ...r, rank: lastRank };
+  });
 }

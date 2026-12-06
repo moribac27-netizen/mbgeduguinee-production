@@ -9,7 +9,7 @@
  * `maxScore` (10 ou 20) doit venir de `maxScoreForLevel()` (src/lib/grading.ts).
  */
 import { computeRanking, periodsFor, type EvalWeights, type RankedStudent } from "./rankings";
-import { periodRank } from "./periods";
+import { periodRank, type PeriodConfig } from "./periods";
 
 /* ------------------------------------------------------------------ */
 /* Utilitaires                                                         */
@@ -74,10 +74,12 @@ export interface AnalysisFilters {
   subjectId?: string | null;
   /** Pondération par type d'évaluation (réglage de l'école). */
   weights?: EvalWeights;
+  /** Système de périodes de l'école (trimestres, semestres, bimestres). Défaut : trimestres. */
+  periodCfg?: PeriodConfig;
 }
 
 export function filterGrades(grades: any[], f: AnalysisFilters = {}): any[] {
-  const periods = f.period ? periodsFor(f.period) : null;
+  const periods = f.period ? periodsFor(f.period, f.periodCfg) : null;
   return grades.filter(
     (g) =>
       (!f.academicYear || g.academic_year === f.academicYear) &&

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { fetchAll } from "@/lib/fetch-all";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,24 +52,22 @@ function AttendancePage() {
   const { data: students = [] } = useQuery({
     queryKey: ["students-of-class", activeClassId],
     enabled: !!activeClassId,
-    queryFn: async () =>
-      (await supabase.from("students").select("id,full_name,matricule").eq("class_id", activeClassId).order("full_name")).data ?? [],
+    queryFn: () => fetchAll((from, to) => supabase.from("students").select("id,full_name,matricule").eq("class_id", activeClassId).order("full_name").order("id").range(from, to)),
   });
 
   const { data: sAtt = [] } = useQuery({
     queryKey: ["s-att", date, activeClassId],
     enabled: !!activeClassId,
-    queryFn: async () =>
-      (await supabase.from("student_attendance").select("*").eq("date", date).eq("class_id", activeClassId)).data ?? [],
+    queryFn: () => fetchAll((from, to) => supabase.from("student_attendance").select("*").eq("date", date).eq("class_id", activeClassId).order("id").range(from, to)),
   });
 
   const { data: teachers = [] } = useQuery({
     queryKey: ["teachers-lite"],
-    queryFn: async () => (await supabase.from("teachers").select("id,full_name,matricule").order("full_name")).data ?? [],
+    queryFn: () => fetchAll((from, to) => supabase.from("teachers").select("id,full_name,matricule").order("full_name").order("id").range(from, to)),
   });
   const { data: tAtt = [] } = useQuery({
     queryKey: ["t-att", date],
-    queryFn: async () => (await supabase.from("teacher_attendance").select("*").eq("date", date)).data ?? [],
+    queryFn: () => fetchAll((from, to) => supabase.from("teacher_attendance").select("*").eq("date", date).order("id").range(from, to)),
   });
 
   const sByStudent = new Map((sAtt as any[]).map((a) => [a.student_id, a]));
@@ -101,25 +100,23 @@ function AttendancePage() {
   const { data: monthS = [] } = useQuery({
     queryKey: ["s-att-month", reportMonth, activeClassId],
     enabled: !!activeClassId,
-    queryFn: async () =>
-      (await supabase.from("student_attendance").select("*")
+    queryFn: () => fetchAll((from, to) => supabase.from("student_attendance").select("*")
         .gte("date", monthStart(reportMonth + "-01"))
         .lte("date", monthEnd(reportMonth + "-01"))
-        .eq("class_id", activeClassId)).data ?? [],
+        .eq("class_id", activeClassId).order("id").range(from, to)),
   });
   const { data: monthT = [] } = useQuery({
     queryKey: ["t-att-month", reportMonth],
-    queryFn: async () =>
-      (await supabase.from("teacher_attendance").select("*")
+    queryFn: () => fetchAll((from, to) => supabase.from("teacher_attendance").select("*")
         .gte("date", monthStart(reportMonth + "-01"))
-        .lte("date", monthEnd(reportMonth + "-01"))).data ?? [],
+        .lte("date", monthEnd(reportMonth + "-01")).order("id").range(from, to)),
   });
 
   const stats = useMemo(() => {
     const per = new Map<string, { present: number; absent: number; retard: number; justifie: number }>();
     for (const r of monthS as any[]) {
       const cur = per.get(r.student_id) ?? { present: 0, absent: 0, retard: 0, justifie: 0 };
-      cur[r.status as Status]++;
+      if (r.status in cur) cur[r.status as Status]++;
       per.set(r.student_id, cur);
     }
     return per;
@@ -129,7 +126,7 @@ function AttendancePage() {
     const per = new Map<string, { present: number; absent: number; retard: number; justifie: number }>();
     for (const r of monthT as any[]) {
       const cur = per.get(r.teacher_id) ?? { present: 0, absent: 0, retard: 0, justifie: 0 };
-      cur[r.status as Status]++;
+      if (r.status in cur) cur[r.status as Status]++;
       per.set(r.teacher_id, cur);
     }
     return per;
