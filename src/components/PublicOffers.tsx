@@ -14,7 +14,7 @@ export function PublicOffers() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-20 lg:px-8" id="tarifs">
       <div className="mx-auto max-w-2xl text-center">
-        <Badge variant="secondary" className="border-[#19B5A5]/20 bg-[#EAF7F5] text-[#0B1F3A]">Nos offres</Badge>
+        <Badge variant="secondary" className="border-[#06B6D4]/20 bg-[#E6F7FB] text-[#0B1F3A]">Nos offres</Badge>
         <h2 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Trois offres, une cotisation annuelle par élève</h2>
         <p className="mt-4 leading-7 text-muted-foreground">Choisissez la formule adaptée à votre établissement. Le tarif est par élève et par année scolaire ; une part est reversée à l'établissement pour chaque cotisation validée.</p>
       </div>
@@ -22,9 +22,9 @@ export function PublicOffers() {
         {offers.map((o) => {
           const featured = o.code === "standard";
           return (
-            <Card key={o.code} className={featured ? "relative border-[#19B5A5] shadow-xl" : "border-[#0B1F3A]/15 shadow-sm"}>
+            <Card key={o.code} className={featured ? "relative border-[#06B6D4] shadow-xl" : "border-[#0B1F3A]/15 shadow-sm"}>
               <CardContent className="flex h-full flex-col p-7">
-                {featured && <Badge className="absolute -top-3 left-7 bg-[#19B5A5] text-[#06251f]">Le plus choisi</Badge>}
+                {featured && <Badge className="absolute -top-3 left-7 bg-[#06B6D4] text-[#04222b]">Le plus choisi</Badge>}
                 <div className="text-sm font-medium text-muted-foreground">Offre {o.name}</div>
                 <div className="mt-2 font-display text-4xl font-bold">{formatPublicGNF(o.price).replace(" GNF", "")} <span className="text-lg">GNF</span></div>
                 <div className="mt-1 text-sm text-muted-foreground">par élève / an</div>

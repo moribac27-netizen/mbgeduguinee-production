@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { SupportContact } from "@/components/SupportContact";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
@@ -389,7 +390,7 @@ function AuthPage() {
           <CardContent>
             {authSpace ? (
               <div className="space-y-4">
-                <div className="rounded-xl border border-[#0B1F3A]/10 bg-[#F7F9FC] p-4">
+                <div className="rounded-xl border border-[#0B1F3A]/10 bg-[#F5F9FF] p-4">
                   <div className="text-xs font-semibold uppercase tracking-wide text-[#0B1F3A]/60">Espace sélectionné</div>
                   <div className="mt-1 text-lg font-display font-bold">{authSpace === "etablissement" ? "Établissement" : authSpace === "parent" ? "Parent / Tuteur" : "Élève"}</div>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -611,6 +612,7 @@ function AuthPage() {
         <p className="text-center text-xs text-muted-foreground mt-4">
           {authSpace === "etablissement" ? "En créant un compte établissement, vous devenez administrateur de votre établissement." : "Les comptes Parent / Tuteur et Élève sont rattachés à leur établissement via un code d'accès."}
         </p>
+        <SupportContact className="mt-6" />
       </div>
     </div>
   );

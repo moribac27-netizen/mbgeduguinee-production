@@ -28,7 +28,7 @@ export function SignupOfferGate({ offer, loading = false, children }: { offer: P
   }
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#19B5A5]/40 bg-[#EAF7F5] p-3 text-sm text-[#0B1F3A]">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#06B6D4]/40 bg-[#E6F7FB] p-3 text-sm text-[#0B1F3A]">
         <span className="flex items-center gap-2">
           <Check className="size-4 shrink-0" />
           <span>Offre choisie : <strong>{offer.name}</strong> — {offer.flat ? `${formatPublicGNF(offer.flat.monthlyPrice)} / mois (forfait établissement)` : `${formatPublicGNF(offer.price)} / élève / an`}</span>

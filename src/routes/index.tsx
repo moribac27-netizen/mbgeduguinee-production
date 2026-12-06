@@ -9,9 +9,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { PublicOffers } from "@/components/PublicOffers";
-import { usePublicOffers } from "@/hooks/usePublicOffers";
-import { fillOfferText, formatPublicGNF, numberFr, premiumOf, priceRange } from "@/lib/public-offers";
+import { ORANGE_MONEY } from "@/lib/orange-money";
+import { COMPANY, companyAddress, companyMailto, companyMapUrl, companyTel, companyWhatsapp } from "@/lib/company";
 import {
   ArrowRight,
   BarChart3,
@@ -32,7 +31,10 @@ import {
   Layers,
   Library,
   LockKeyhole,
+  Mail,
+  MapPin,
   Menu,
+  Phone,
   MessagesSquare,
   Receipt,
   School,
@@ -63,8 +65,6 @@ const BLUE = "#0B57D0";
 const DEEP = "#06306B";
 const CYAN = "#06B6D4";
 
-/** Coordonnées publiques affichées dans la section Contact. Renseigner pour les activer (vide = masqué). */
-const CONTACT = { whatsapp: "", email: "" };
 
 const NAV = [
   { href: "#presentation", label: "Présentation" },
@@ -130,15 +130,15 @@ const BENEFITS = [
 const STEPS = [
   { icon: UserPlus, title: "Créez votre établissement", desc: "Inscription et configuration de votre école ou centre de formation." },
   { icon: Users, title: "Ajoutez vos élèves", desc: "Import ou saisie manuelle des élèves et de leurs classes." },
-  { icon: CreditCard, title: "Déclarez les cotisations", desc: "Tarif de votre offre par élève et par année scolaire, individuellement ou en groupe." },
+  { icon: CreditCard, title: "Déclarez les cotisations", desc: "Cotisation de votre offre par élève et par année scolaire, individuellement ou en groupe." },
   { icon: ShieldCheck, title: "Suivez l'accès", desc: "20 cotisations VALIDATED activent le mode FULL de l'établissement." },
 ];
 
 const FAQ = [
-  { q: "Quel est le modèle financier ?", a: "Une cotisation annuelle par élève et par année scolaire, selon l'offre choisie : Basique ({prix_basique}), Standard ({prix_standard}) ou Premium ({prix_premium}). Aucun abonnement fixe d'établissement n'est requis." },
+  { q: "Quel est le modèle financier ?", a: "Une cotisation annuelle par élève et par année scolaire, selon l'offre que vous choisissez lors de la création de votre établissement. Les offres disponibles et leurs conditions vous sont présentées à ce moment-là." },
   { q: "Comment fonctionne le seuil de 20 ?", a: "Le compteur global utilise uniquement les cotisations au statut VALIDATED. De 0 à 19, l'établissement reste en mode RESTRICTED ; à partir de 20, il passe en mode FULL." },
   { q: "Un élève est-il automatiquement débloqué à 20 cotisations ?", a: "Non. Le seuil global et le dossier individuel sont indépendants. Le dossier d'un élève reste verrouillé tant que sa propre cotisation n'est pas VALIDATED." },
-  { q: "Comment payer avec Orange Money ?", a: "Le transfert se fait vers le 628 49 98 12, bénéficiaire MBGEduGuinée, via #144#. La référence déclarée est ensuite contrôlée ; elle ne constitue pas à elle seule une preuve automatique de paiement." },
+  { q: "Comment payer avec Orange Money ?", a: `Le transfert se fait vers le ${ORANGE_MONEY.local}, bénéficiaire ${ORANGE_MONEY.holder}, via ${ORANGE_MONEY.ussd}. La référence déclarée est ensuite contrôlée ; elle ne constitue pas à elle seule une preuve automatique de paiement.` },
   { q: "Qui peut utiliser MBGEduGuinée ?", a: "La plateforme est conçue pour la Maternelle, les écoles primaires, collèges, lycées et centres de formation, avec des espaces adaptés aux différents rôles." },
   { q: "Les données des établissements sont-elles séparées ?", a: "L'application prévoit une séparation des données par établissement, des contrôles d'accès par rôle et des vérifications côté serveur pour les opérations sensibles." },
 ];
@@ -312,10 +312,6 @@ function Landing() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [legal, setLegal] = useState<null | "mentions" | "confidentialite">(null);
-  const offers = usePublicOffers();
-  const premium = premiumOf(offers);
-  const range = priceRange(offers);
-  const t = (text: string) => fillOfferText(text, offers);
   const openLogin = () => { setMenuOpen(false); setLoginOpen(true); };
 
   return (
@@ -467,11 +463,9 @@ function Landing() {
           </div>
         </section>
 
-        <section className="border-y bg-[#EEF4FA]" id="comment-ca-marche"><div className="mx-auto max-w-7xl px-4 py-20 lg:px-8"><div className="max-w-2xl"><Badge variant="secondary" className="border-[#06B6D4]/20 bg-[#EAF7F5] text-[#0B1F3A]">Simple à comprendre</Badge><h2 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Comment ça fonctionne</h2><p className="mt-3 text-muted-foreground">Un parcours clair pour démarrer et suivre le fonctionnement de votre établissement.</p></div><div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">{STEPS.map((s,i)=>{const Icon=s.icon;return <Card key={s.title} className="border-[#0B1F3A]/10 bg-white shadow-sm"><CardContent className="p-6"><div className="mb-5 flex items-center justify-between"><div className="flex size-10 items-center justify-center rounded-full bg-[#0B1F3A] text-sm font-bold text-white">{i+1}</div><Icon className="size-5 text-[#0B1F3A]" /></div><div className="font-display font-bold">{s.title}</div><p className="mt-2 text-sm leading-6 text-muted-foreground">{t(s.desc)}</p></CardContent></Card>})}</div></div></section>
+        <section className="border-y bg-[#EEF4FA]" id="comment-ca-marche"><div className="mx-auto max-w-7xl px-4 py-20 lg:px-8"><div className="max-w-2xl"><Badge variant="secondary" className="border-[#06B6D4]/20 bg-[#EAF7F5] text-[#0B1F3A]">Simple à comprendre</Badge><h2 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Comment ça fonctionne</h2><p className="mt-3 text-muted-foreground">Un parcours clair pour démarrer et suivre le fonctionnement de votre établissement.</p></div><div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">{STEPS.map((s,i)=>{const Icon=s.icon;return <Card key={s.title} className="border-[#0B1F3A]/10 bg-white shadow-sm"><CardContent className="p-6"><div className="mb-5 flex items-center justify-between"><div className="flex size-10 items-center justify-center rounded-full bg-[#0B1F3A] text-sm font-bold text-white">{i+1}</div><Icon className="size-5 text-[#0B1F3A]" /></div><div className="font-display font-bold">{s.title}</div><p className="mt-2 text-sm leading-6 text-muted-foreground">{s.desc}</p></CardContent></Card>})}</div></div></section>
 
-        <PublicOffers />
-        <section className="mx-auto max-w-7xl px-4 py-20 lg:px-8" id="tarifs-detail"><div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center"><div><Badge variant="secondary" className="border-[#06B6D4]/20 bg-[#EAF7F5] text-[#0B1F3A]">Tarification claire</Badge><h2 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Le détail de l'offre Premium</h2><p className="mt-4 leading-7 text-muted-foreground">L'offre Premium repose sur une cotisation annuelle par élève, avec une part destinée à l'établissement pour chaque cotisation validée.</p><div className="mt-7 space-y-3 text-sm text-muted-foreground"><div className="flex gap-3"><Check className="mt-0.5 size-4 text-[#0B1F3A]" /> {formatPublicGNF(premium.price)} / élève / année scolaire</div><div className="flex gap-3"><Check className="mt-0.5 size-4 text-[#0B1F3A]" /> {formatPublicGNF(premium.commission)} de part école par cotisation VALIDATED</div><div className="flex gap-3"><Check className="mt-0.5 size-4 text-[#0B1F3A]" /> 20 cotisations VALIDATED pour le mode FULL</div></div></div><Card className="overflow-hidden border-[#0B1F3A]/15 shadow-xl"><CardContent className="p-0"><div className="grid sm:grid-cols-[1.2fr_0.8fr]"><div className="p-7 sm:p-9"><div className="text-sm font-medium text-muted-foreground">Cotisation annuelle</div><div className="mt-2 font-display text-4xl font-bold sm:text-5xl">{numberFr(premium.price)} <span className="text-xl">GNF</span></div><div className="mt-1 text-sm text-muted-foreground">par élève / an</div><div className="mt-7 rounded-xl bg-[#EEF4FA] p-4 text-sm leading-6">À partir de <strong>20 cotisations VALIDATED</strong>, l'établissement passe en mode <strong>FULL</strong>. En dessous, l'accès reste <strong>RESTRICTED</strong>.</div></div><div className="border-t bg-gradient-to-br from-[#0B1F3A] to-[#123B68] p-7 text-white sm:border-l sm:border-t-0 sm:p-9"><div className="text-sm opacity-80">Part établissement</div><div className="mt-2 font-display text-3xl font-bold">{formatPublicGNF(premium.commission)}</div><div className="mt-1 text-sm opacity-80">par cotisation validée</div><div className="mt-7 border-t border-white/20 pt-5 text-sm leading-6">Le seuil global et le déblocage individuel restent deux contrôles distincts.</div></div></div></CardContent></Card></div></section>
-        <section className="border-y bg-[#EEF4FA]"><div className="mx-auto max-w-5xl px-4 py-16 text-center lg:px-8"><Badge variant="secondary" className="border-[#06B6D4]/20 bg-[#EAF7F5] text-[#0B1F3A]">Orange Money</Badge><h2 className="mt-4 font-display text-3xl font-bold">Un parcours de paiement simple à déclarer</h2><p className="mx-auto mt-3 max-w-2xl text-muted-foreground">Effectuez le transfert puis déclarez la référence dans la plateforme pour permettre son contrôle.</p><div className="mx-auto mt-8 grid max-w-3xl gap-4 text-left sm:grid-cols-3"><div className="rounded-2xl border border-[#0B1F3A]/10 bg-white p-5"><div className="text-xs text-muted-foreground">Numéro</div><div className="mt-1 font-display text-xl font-bold">628 49 98 12</div></div><div className="rounded-2xl border border-[#0B1F3A]/10 bg-white p-5"><div className="text-xs text-muted-foreground">Bénéficiaire</div><div className="mt-1 font-display text-xl font-bold">MBGEduGuinée</div></div><div className="rounded-2xl border border-[#0B1F3A]/10 bg-white p-5"><div className="text-xs text-muted-foreground">Code</div><div className="mt-1 font-display text-xl font-bold">#144#</div></div></div><p className="mx-auto mt-5 max-w-2xl text-xs text-muted-foreground">La référence déclarée est une déclaration tant qu'elle n'a pas été vérifiée. Aucun montant ou statut ne doit être considéré comme validé sur la seule saisie côté utilisateur.</p></div></section>
+        <section className="border-y bg-[#EEF4FA]"><div className="mx-auto max-w-5xl px-4 py-16 text-center lg:px-8"><Badge variant="secondary" className="border-[#06B6D4]/20 bg-[#EAF7F5] text-[#0B1F3A]">Orange Money</Badge><h2 className="mt-4 font-display text-3xl font-bold">Un parcours de paiement simple à déclarer</h2><p className="mx-auto mt-3 max-w-2xl text-muted-foreground">Effectuez le transfert puis déclarez la référence dans la plateforme pour permettre son contrôle.</p><div className="mx-auto mt-8 grid max-w-3xl gap-4 text-left sm:grid-cols-3"><div className="rounded-2xl border border-[#0B1F3A]/10 bg-white p-5"><div className="text-xs text-muted-foreground">Numéro</div><div className="mt-1 font-display text-xl font-bold">{ORANGE_MONEY.local}</div></div><div className="rounded-2xl border border-[#0B1F3A]/10 bg-white p-5"><div className="text-xs text-muted-foreground">Bénéficiaire</div><div className="mt-1 font-display text-xl font-bold">{ORANGE_MONEY.holder}</div></div><div className="rounded-2xl border border-[#0B1F3A]/10 bg-white p-5"><div className="text-xs text-muted-foreground">Code</div><div className="mt-1 font-display text-xl font-bold">{ORANGE_MONEY.ussd}</div></div></div><p className="mx-auto mt-5 max-w-2xl text-xs text-muted-foreground">La référence déclarée est une déclaration tant qu'elle n'a pas été vérifiée. Aucun montant ou statut ne doit être considéré comme validé sur la seule saisie côté utilisateur.</p></div></section>
 
         {/* H. Appel à l'action */}
         <section className="scroll-mt-20 px-4 py-20 lg:px-8" id="contact">
@@ -479,23 +473,22 @@ function Landing() {
             <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] px-6 py-16 text-center text-white shadow-2xl shadow-blue-900/20 sm:px-12" style={{ background: `linear-gradient(135deg, ${DEEP} 0%, ${BLUE} 60%, #0891B2 100%)` }}>
               <div className="pointer-events-none absolute -right-20 -top-20 size-72 rounded-full bg-white/10 blur-3xl" />
               <h2 className="relative font-display text-3xl font-bold tracking-tight sm:text-4xl">Prêt à moderniser la gestion de votre établissement ?</h2>
-              <p className="relative mx-auto mt-4 max-w-2xl text-white/85">Rejoignez une nouvelle génération d'établissements scolaires qui simplifient leur gestion grâce au numérique.</p>
+              <p className="relative mx-auto mt-4 max-w-2xl text-white/85">Rejoignez une nouvelle génération d'établissements scolaires qui simplifient leur gestion grâce au numérique. Vous choisissez votre offre lors de la création de votre établissement.</p>
               <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
                 <Button size="lg" asChild className="bg-white text-[#06306B] hover:bg-blue-50"><Link to="/creer-etablissement">Créer mon établissement <ArrowRight className="ml-2 size-4" /></Link></Button>
-                {CONTACT.whatsapp || CONTACT.email ? (
-                  <Button size="lg" variant="outline" asChild className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white">
-                    <a href={CONTACT.whatsapp ? `https://wa.me/${CONTACT.whatsapp.replace(/\D/g, "")}` : `mailto:${CONTACT.email}`} target="_blank" rel="noopener noreferrer">Nous contacter</a>
-                  </Button>
-                ) : (
-                  <Button size="lg" variant="outline" asChild className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link to="/auth">Nous contacter</Link></Button>
-                )}
+                <Button size="lg" variant="outline" asChild className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><a href={companyWhatsapp()} target="_blank" rel="noopener noreferrer">Nous contacter</a></Button>
+              </div>
+              <div className="relative mx-auto mt-8 grid max-w-3xl gap-3 text-left sm:grid-cols-3">
+                <a href={companyMailto()} className="rounded-2xl bg-white/10 p-4 transition hover:bg-white/20"><Mail className="size-5" /><div className="mt-2 text-xs text-white/70">E-mail</div><div className="break-all text-sm font-semibold">{COMPANY.email}</div></a>
+                <a href={companyTel()} className="rounded-2xl bg-white/10 p-4 transition hover:bg-white/20"><Phone className="size-5" /><div className="mt-2 text-xs text-white/70">Téléphone / WhatsApp</div><div className="text-sm font-semibold">{COMPANY.phoneDisplay}</div></a>
+                <a href={companyMapUrl()} target="_blank" rel="noopener noreferrer" className="rounded-2xl bg-white/10 p-4 transition hover:bg-white/20"><MapPin className="size-5" /><div className="mt-2 text-xs text-white/70">Adresse (voir sur la carte)</div><div className="text-sm font-semibold">{companyAddress()}</div></a>
               </div>
               <p className="relative mt-5 text-sm text-white/75">Vous avez déjà un compte ? <button onClick={openLogin} className="font-semibold underline underline-offset-4">Se connecter</button></p>
             </div>
           </Reveal>
         </section>
 
-        <section className="mx-auto max-w-4xl px-4 py-20 lg:px-8" id="faq"><div className="mb-10 text-center"><Badge variant="outline" className="border-[#0B1F3A]/15 bg-white text-[#0B1F3A]">FAQ</Badge><h2 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Questions fréquentes</h2></div><Accordion type="single" collapsible>{FAQ.map((f,i)=><AccordionItem key={f.q} value={`faq-${i}`}><AccordionTrigger className="text-left">{f.q}</AccordionTrigger><AccordionContent className="leading-7 text-muted-foreground">{t(f.a)}</AccordionContent></AccordionItem>)}</Accordion></section>
+        <section className="mx-auto max-w-4xl px-4 py-20 lg:px-8" id="faq"><div className="mb-10 text-center"><Badge variant="outline" className="border-[#0B1F3A]/15 bg-white text-[#0B1F3A]">FAQ</Badge><h2 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Questions fréquentes</h2></div><Accordion type="single" collapsible>{FAQ.map((f,i)=><AccordionItem key={f.q} value={`faq-${i}`}><AccordionTrigger className="text-left">{f.q}</AccordionTrigger><AccordionContent className="leading-7 text-muted-foreground">{f.a}</AccordionContent></AccordionItem>)}</Accordion></section>
       </main>
 
       {/* I. Pied de page */}
@@ -505,9 +498,9 @@ function Landing() {
             <Link to="/" className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl text-white" style={{ background: `linear-gradient(135deg, ${BLUE}, ${DEEP})` }}><School className="size-5" /></div><span className="font-display text-lg font-bold">MBG<span style={{ color: BLUE }}>EduGuinée</span></span></Link>
             <p className="mt-4 max-w-sm text-sm leading-6 text-slate-600">La plateforme de gestion scolaire pensée pour les établissements en Guinée : élèves, notes, paiements, présences et communication.</p>
           </div>
-          <div><div className="font-semibold">Navigation</div><div className="mt-4 space-y-2 text-sm text-slate-600">{NAV.map((n) => <a key={n.href} href={n.href} className="block hover:text-[#0B57D0]">{n.label}</a>)}<a href="#tarifs" className="block hover:text-[#0B57D0]">Tarifs</a><a href="#faq" className="block hover:text-[#0B57D0]">FAQ</a></div></div>
+          <div><div className="font-semibold">Navigation</div><div className="mt-4 space-y-2 text-sm text-slate-600">{NAV.map((n) => <a key={n.href} href={n.href} className="block hover:text-[#0B57D0]">{n.label}</a>)}<a href="#faq" className="block hover:text-[#0B57D0]">FAQ</a></div></div>
           <div><div className="font-semibold">Accès</div><div className="mt-4 space-y-2 text-sm text-slate-600"><button onClick={openLogin} className="block hover:text-[#0B57D0]">Se connecter</button><Link to="/creer-etablissement" className="block hover:text-[#0B57D0]">Créer un établissement</Link><Link to="/auth" className="block hover:text-[#0B57D0]">Demander un accès</Link></div></div>
-          <div><div className="font-semibold">Informations</div><div className="mt-4 space-y-2 text-sm text-slate-600"><button onClick={() => setLegal("mentions")} className="block hover:text-[#0B57D0]">Mentions légales</button><button onClick={() => setLegal("confidentialite")} className="block hover:text-[#0B57D0]">Politique de confidentialité</button>{CONTACT.email && <a href={`mailto:${CONTACT.email}`} className="block hover:text-[#0B57D0]">{CONTACT.email}</a>}</div></div>
+          <div><div className="font-semibold">Informations</div><div className="mt-4 space-y-2 text-sm text-slate-600"><button onClick={() => setLegal("mentions")} className="block hover:text-[#0B57D0]">Mentions légales</button><button onClick={() => setLegal("confidentialite")} className="block hover:text-[#0B57D0]">Politique de confidentialité</button><a href={companyMailto()} className="block break-all hover:text-[#0B57D0]">{COMPANY.email}</a><a href={companyTel()} className="block hover:text-[#0B57D0]">{COMPANY.phoneDisplay}</a><a href={companyMapUrl()} target="_blank" rel="noopener noreferrer" className="block hover:text-[#0B57D0]">{companyAddress()}</a></div></div>
         </div>
         <div className="border-t border-slate-200"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-slate-500 lg:px-8"><span>© {new Date().getFullYear()} MBGEduGuinée. Tous droits réservés.</span><span>Gestion scolaire numérique</span></div></div>
       </footer>

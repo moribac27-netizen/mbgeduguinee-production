@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SupportContact } from "@/components/SupportContact";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -69,6 +70,7 @@ function MyAccountPage() {
           </form>
         </CardContent>
       </Card>
+      <SupportContact className="mt-6" />
     </div>
   );
 }

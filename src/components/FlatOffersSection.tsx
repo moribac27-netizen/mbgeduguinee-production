@@ -29,18 +29,18 @@ export function FlatOffersSection({ onChoose, id, selectedCode }: { onChoose?: (
   const texts = useFlatTexts();
   if (!offers.length) return null;
   return (
-    <section id={id} className="mt-14 rounded-2xl border border-[#19B5A5]/40 bg-[#F3FBF9] p-5 sm:p-8">
+    <section id={id} className="mt-14 rounded-2xl border border-[#06B6D4]/40 bg-[#EFFAFD] p-5 sm:p-8">
       <div className="mx-auto max-w-3xl text-center">
-        <Badge variant="secondary" className="border-[#19B5A5]/30 bg-[#EAF7F5] text-[#0B1F3A]">Offre exceptionnelle</Badge>
+        <Badge variant="secondary" className="border-[#06B6D4]/30 bg-[#E6F7FB] text-[#0B1F3A]">Offre exceptionnelle</Badge>
         <h2 className="mt-3 font-display text-xl font-bold leading-snug sm:text-2xl">{texts?.title ?? flatCategoryTitle(offers)}</h2>
         {texts?.subtitle && <p className="mt-2 text-sm font-medium">{texts.subtitle}</p>}
         <p className="mt-3 text-sm leading-6 text-muted-foreground">{texts?.message ?? flatCategoryMessage(offers)}</p>
       </div>
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         {offers.map((o) => (
-          <Card key={o.code} className={`bg-white shadow-sm ${selectedCode === o.code ? "border-2 border-[#19B5A5] ring-2 ring-[#19B5A5]/30" : "border-[#0B1F3A]/15"}`}>
+          <Card key={o.code} className={`bg-white shadow-sm ${selectedCode === o.code ? "border-2 border-[#06B6D4] ring-2 ring-[#06B6D4]/30" : "border-[#0B1F3A]/15"}`}>
             <CardContent className="flex h-full flex-col p-6">
-              <div className="flex items-center justify-between gap-2 text-sm font-medium text-muted-foreground"><span>Plan {o.name}</span>{selectedCode === o.code && <Badge className="bg-[#19B5A5] text-white">Plan sélectionné</Badge>}</div>
+              <div className="flex items-center justify-between gap-2 text-sm font-medium text-muted-foreground"><span>Plan {o.name}</span>{selectedCode === o.code && <Badge className="bg-[#06B6D4] text-white">Plan sélectionné</Badge>}</div>
               <div className="mt-2 font-display text-3xl font-bold">{formatPublicGNF(o.monthlyPrice).replace(" GNF", "")} <span className="text-base">GNF / mois</span></div>
               <div className="mt-2 text-sm font-semibold">{studentRangeText(o)}</div>
               <div className="mt-1 text-xs text-muted-foreground">Facturation mensuelle · valable du {formatDateFr(o.validFrom)} au {formatDateFr(o.validUntil)}</div>

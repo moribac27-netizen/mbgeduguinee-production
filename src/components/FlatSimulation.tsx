@@ -22,7 +22,7 @@ export function FlatSimulation({ offerCode }: { offerCode: string }) {
   const rows: any[] = s.schedule;
   const instalments = rows.filter((r) => r.kind !== "initial");
   return (
-    <div className="mt-4 rounded-xl border border-[#19B5A5]/50 bg-[#F3FBF9] p-4 text-sm" data-testid="flat-simulation">
+    <div className="mt-4 rounded-xl border border-[#06B6D4]/50 bg-[#EFFAFD] p-4 text-sm" data-testid="flat-simulation">
       <div className="font-semibold">Votre engagement financier (simulation si vous vous inscrivez aujourd'hui)</div>
       <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
         <div><dt className="text-xs text-muted-foreground">Tarif mensuel de référence</dt><dd className="font-semibold">{formatPublicGNF(Number(s.monthly_price))}</dd></div>
