@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { logActivity } from "@/lib/audit";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
 import { identityKey } from "@/lib/enrollment";
+import { fetchAll } from "@/lib/fetch-all";
 
 export type ImportKind = "classes" | "subjects" | "students" | "teachers" | "assignments" | "grades";
 export type ImportMode = "add" | "update" | "add_update";
@@ -107,14 +108,8 @@ function toDate(v: string): string | null | "invalid" {
 const toNum = (v: string) => (v === "" ? null : Number(v.replace(/\s/g, "").replace(",", ".")));
 
 async function fetchAllRows(table: string, select: string) {
-  const out: any[] = [];
-  for (let f = 0; ; f += 1000) {
-    const { data, error } = await (supabase as any).from(table).select(select).range(f, f + 999);
-    if (error) throw error;
-    out.push(...(data ?? []));
-    if (!data || data.length < 1000) break;
-  }
-  return out;
+  // Tri stable obligatoire : sans lui, .range() peut sauter ou répéter des lignes entre deux pages.
+  return fetchAll((from, to) => (supabase as any).from(table).select(select).order("id").range(from, to));
 }
 
 /** Valide le fichier sans rien écrire et prépare l'aperçu. */
@@ -235,7 +230,7 @@ async function buildGradesPreview(grid: string[][], idx: Record<string, number>,
     if (!sn) errs.push("« Matière » est obligatoire."); else if (sub === undefined) errs.push(`Matière introuvable : « ${sn} ».`); else if (sub === null) errs.push(`Plusieurs matières portent le nom « ${sn} ».`);
     if (!/^(T[1-3]|S[1-2]|P[1-8])$/.test(per)) errs.push("Période invalide (T1–T3, S1–S2 ou P1–P8).");
     const score = rawScore === "" ? null : Number(rawScore.replace(/\s/g, "").replace(",", "."));
-    if (score === null) errs.push("Note absente : une cellule vide n'est jamais importée comme 0."); else if (Number.isNaN(score) || score < 0) errs.push("Note invalide.");
+    if (score === null) errs.push("Note absente : une cellule vide n'est jamais importée comme 0."); else if (!Number.isFinite(score) || score < 0 || score > 20) errs.push("Note invalide (entre 0 et 20).");
     const key = `${sid}|${sub}|${per}|${type}`;
     if (!errs.length) { if (seen.has(key)) errs.push("Doublon dans le fichier (même élève, matière, période et évaluation)."); seen.add(key); }
     const action: RowAction = errs.length ? "error" : "create";
@@ -249,7 +244,7 @@ async function buildAssignmentsPreview(grid: string[][], idx: Record<string, num
   const year = getCurrentAcademicYear();
   const [teachers, classes, subjects, existing] = await Promise.all([
     fetchAllRows("teachers", "id, matricule"), fetchAllRows("classes", "id, name"), fetchAllRows("subjects", "id, name"),
-    (async () => { const out: any[] = []; for (let f = 0; ; f += 1000) { const { data, error } = await (supabase as any).from("teacher_class_assignments").select("teacher_id, class_id, subject_id").eq("academic_year", year).range(f, f + 999); if (error) throw error; out.push(...(data ?? [])); if (!data || data.length < 1000) break; } return out; })(),
+    (async () => { const out: any[] = []; for (let f = 0; ; f += 1000) { const { data, error } = await (supabase as any).from("teacher_class_assignments").select("teacher_id, class_id, subject_id").eq("academic_year", year).order("id").range(f, f + 999); if (error) throw error; out.push(...(data ?? [])); if (!data || data.length < 1000) break; } return out; })(),
   ]);
   const uniq = (rows: any[], f: string) => { const m = new Map<string, string | null>(); for (const r of rows) { const k = norm(r[f]); m.set(k, m.has(k) ? null : r.id); } return m; };
   const tMap = uniq(teachers, "matricule"), cMap = uniq(classes, "name"), sMap = uniq(subjects, "name");
@@ -367,14 +362,15 @@ export async function runImport(kind: ImportKind, mode: ImportMode, filename: st
 export async function rollbackImport(importId: string, kind: ImportKind): Promise<{ deleted: number; kept: number }> {
   const sb: any = supabase;
   const table = kind === "assignments" ? "teacher_class_assignments" : kind;
-  const { data: rows, error } = await sb.from(table).select("id").eq("import_id", importId);
-  if (error) throw error;
+  // Toutes les lignes de l'import (au-delà de 1000), lues avant toute suppression.
+  const rows: { id: string }[] = await fetchAll((from, to) => sb.from(table).select("id").eq("import_id", importId).order("id").range(from, to));
   let deleted = 0, kept = 0;
-  for (const r of rows ?? []) {
+  for (const r of rows) {
     const { error: e } = await sb.from(table).delete().eq("id", r.id);
     if (e) kept++; else deleted++; // conservé s'il est déjà utilisé ailleurs (notes, paiements…)
   }
-  await sb.from("data_imports").update({ status: "rolled_back", rolled_back_at: new Date().toISOString() }).eq("id", importId);
+  const { error: statusError } = await sb.from("data_imports").update({ status: "rolled_back", rolled_back_at: new Date().toISOString() }).eq("id", importId);
+  if (statusError) throw statusError;
   void logActivity({ action: "delete", entity_type: `import_${kind}`, entity_id: importId, entity_label: "Annulation d'import", metadata: { deleted, kept } });
   return { deleted, kept };
 }

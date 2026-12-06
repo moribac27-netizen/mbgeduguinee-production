@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useSelectedPeriod } from "@/hooks/usePeriods";
+import { useSelectedPeriod, useEvalWeights } from "@/hooks/usePeriods";
+import { computeRanking } from "@/lib/rankings";
+import { fetchAll } from "@/lib/fetch-all";
 import { PeriodReminder } from "@/components/PeriodReminder";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
@@ -79,7 +81,7 @@ function ClassicNotesView() {
   const { data: grades = [] } = useQuery({
     queryKey: ["grades", classId, period, studentIds.length],
     enabled: studentIds.length > 0,
-    queryFn: async () => (await supabase.from("grades").select("*").in("student_id", studentIds).eq("period", period).eq("academic_year", getCurrentAcademicYear())).data ?? [],
+    queryFn: () => fetchAll((from, to) => supabase.from("grades").select("*").in("student_id", studentIds).eq("period", period).eq("academic_year", getCurrentAcademicYear()).order("id").range(from, to)),
   });
 
   const cls = classes.find((c: any) => c.id === classId);
@@ -89,21 +91,19 @@ function ClassicNotesView() {
     return planInfo.isPerStudent && !isUnlocked(studentId);
   }
 
+  const weights = useEvalWeights();
   const rows = useMemo(() => {
+    const unlocked = students.filter((s: any) => !(planInfo.isPerStudent && !isUnlocked(s.id)));
+    // Même calcul que les bulletins (moyenne pondérée par type d'évaluation puis par coefficient).
+    const ranked = new Map(computeRanking(unlocked, grades, subjects, maxScore, weights).map((r) => [r.student.id, { avg: r.avg, rank: r.rank }] as const));
     return students.map((s: any) => {
       const locked = planInfo.isPerStudent && !isUnlocked(s.id);
       const sg = locked ? [] : grades.filter((g: any) => g.student_id === s.id);
-      let totalWeighted = 0, totalCoef = 0;
-      if (!locked) {
-        subjects.forEach((sub: any) => {
-          const g = sg.find((x: any) => x.subject_id === sub.id);
-          if (g) { totalWeighted += Number(g.score) * Number(sub.coefficient); totalCoef += Number(sub.coefficient); }
-        });
-      }
-      const avg = !locked && totalCoef > 0 ? totalWeighted / totalCoef : null;
-      return { student: s, grades: sg, avg, locked };
+      const info = locked ? undefined : ranked.get(s.id);
+      const avg = info?.avg ?? null;
+      return { student: s, grades: sg, avg, rank: info?.rank ?? null, locked };
     }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
-  }, [students, grades, subjects, planInfo.isPerStudent, isUnlocked]);
+  }, [students, grades, subjects, maxScore, weights, planInfo.isPerStudent, isUnlocked]);
 
   const selectableStudents = students.filter((s: any) => !isLocked(s.id));
 
@@ -116,7 +116,7 @@ function ClassicNotesView() {
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild><Button className="gap-2" disabled={!classId}><Plus className="size-4" />Saisir une note</Button></DialogTrigger>
-          <GradeDialog students={selectableStudents} subjects={subjects} period={period} maxScore={maxScore} onClose={() => { setOpen(false); qc.invalidateQueries({ queryKey: ["grades"] }); }} />
+          <GradeDialog students={selectableStudents} subjects={subjects} period={period} maxScore={maxScore} onClose={() => { setOpen(false); qc.invalidateQueries({ queryKey: ["grades"] }); qc.invalidateQueries({ queryKey: ["bd-grades"] }); }} />
         </Dialog>
       </div>
 
@@ -153,12 +153,12 @@ function ClassicNotesView() {
               </TableHeader>
               <TableBody>
                 {rows.length === 0 && <TableRow><TableCell colSpan={subjects.length + 3} className="text-center py-8 text-muted-foreground">Aucun élève dans cette classe</TableCell></TableRow>}
-                {rows.map((r, i) => (
+                {rows.map((r) => (
                   <TableRow key={r.student.id} className={r.locked ? "opacity-60" : undefined}>
                     <TableCell>
                       <div className="flex items-center gap-1">
-                        {i === 0 && r.avg != null && <Award className="size-4 text-accent" />}
-                        <span className="font-bold">{r.avg != null ? i + 1 : "—"}</span>
+                        {r.rank === 1 && <Award className="size-4 text-accent" />}
+                        <span className="font-bold">{r.rank ?? "—"}</span>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -188,15 +188,16 @@ function ClassicNotesView() {
 }
 
 function GradeDialog({ students, subjects, period, maxScore, onClose }: any) {
-  const [form, setForm] = useState({ student_id: "", subject_id: "", score: Math.min(10, maxScore) });
+  const [form, setForm] = useState({ student_id: "", subject_id: "", score: String(Math.min(10, maxScore)) });
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.student_id || !form.subject_id) return;
+    if (form.score.trim() === "") return toast.error("Saisissez une note (une note vide n'est pas enregistrée).");
     const score = Number(form.score);
-    if (Number.isNaN(score) || score < 0 || score > maxScore) {
+    if (!Number.isFinite(score) || score < 0 || score > maxScore) {
       return toast.error(`La note doit être comprise entre 0 et ${maxScore}.`);
     }
-    const { error } = await supabase.from("grades").insert({ ...form, score, period, max_score: maxScore });
+    const { error } = await supabase.from("grades").insert({ student_id: form.student_id, subject_id: form.subject_id, score, period, max_score: maxScore, academic_year: getCurrentAcademicYear() });
     if (error) return toast.error(error.message);
     toast.success("Note enregistrée");
     onClose();
@@ -234,7 +235,7 @@ function GradeDialog({ students, subjects, period, maxScore, onClose }: any) {
             max={maxScore}
             value={form.score}
             placeholder={`Entrer une note sur ${maxScore}`}
-            onChange={(e) => setForm({ ...form, score: Number(e.target.value) })}
+            onChange={(e) => setForm({ ...form, score: e.target.value })}
           />
         </div>
         <DialogFooter><Button type="submit">Enregistrer</Button></DialogFooter>

@@ -30,3 +30,22 @@ describe("pondération des évaluations", () => {
     expect(Math.round(r[0].avg! * 100) / 100).toBe(13.33);
   });
 });
+
+describe("classement — ex æquo et valeurs invalides", () => {
+  it("donne le même rang aux moyennes identiques (1, 1, 3)", () => {
+    const students = [{ id: "a" }, { id: "b" }, { id: "c" }];
+    const subjects = [{ id: "m", coefficient: 1 }];
+    const grades = [
+      { student_id: "a", subject_id: "m", score: 14.5, evaluation_type: "composition", period: "P1" },
+      { student_id: "b", subject_id: "m", score: 14.5, evaluation_type: "composition", period: "P1" },
+      { student_id: "c", subject_id: "m", score: 10, evaluation_type: "composition", period: "P1" },
+    ];
+    const r = computeRanking(students, grades, subjects, 20);
+    expect(r.map((x) => x.rank)).toEqual([1, 1, 3]);
+  });
+  it("ignore un coefficient invalide (pas de NaN)", () => {
+    const r = computeRanking([{ id: "a" }], [{ student_id: "a", subject_id: "m", score: 12, evaluation_type: "composition", period: "P1" }], [{ id: "m", coefficient: undefined }], 20);
+    expect(r[0].avg).toBe(null);
+    expect(r[0].rank).toBe(null);
+  });
+});

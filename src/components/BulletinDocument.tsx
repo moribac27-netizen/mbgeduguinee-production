@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { fetchAll } from "@/lib/fetch-all";
 import { usePeriods, useEvalWeights } from "@/hooks/usePeriods";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,18 +58,16 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
   const { data: students = [] } = useQuery({
     queryKey: ["bd-students", classId],
     enabled: !!classId,
-    queryFn: async () =>
-      (await supabase.from("students").select("*").eq("class_id", classId).order("full_name")).data ?? [],
+    queryFn: () => fetchAll((from, to) => supabase.from("students").select("*").eq("class_id", classId).order("full_name").order("id").range(from, to)),
   });
 
   const periods = useMemo(() => periodsFor(period, periodCfg), [period, periodCfg]);
   const ids = students.map((s: any) => s.id);
 
   const { data: allGrades = [] } = useQuery({
-    queryKey: ["bd-grades", classId, periods.join(","), ids.length],
+    queryKey: ["bd-grades", classId, periods.join(","), ids.length, getCurrentAcademicYear()],
     enabled: ids.length > 0,
-    queryFn: async () =>
-      (await supabase.from("grades").select("*").in("student_id", ids).in("period", periods).eq("academic_year", getCurrentAcademicYear())).data ?? [],
+    queryFn: () => fetchAll((from, to) => supabase.from("grades").select("*").in("student_id", ids).in("period", periods).eq("academic_year", getCurrentAcademicYear()).order("id").range(from, to)),
   });
 
   const maxScore = maxScoreForLevel(cls?.level);

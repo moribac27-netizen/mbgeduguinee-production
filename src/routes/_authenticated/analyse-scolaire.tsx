@@ -163,7 +163,7 @@ function AnalyseScolairePage() {
   const { info: planInfo } = usePerStudentPlan();
   const academicYear = planInfo.academicYear;
 
-  const { bulletin } = usePeriods();
+  const { bulletin, cfg: periodCfg } = usePeriods();
   const weights = useEvalWeights();
   const [mode, setMode] = useState<Mode>("classe");
   const [period, setPeriod] = useState("ANNUAL");
@@ -231,8 +231,9 @@ function AnalyseScolairePage() {
       evaluationType: evalType === "all" ? null : evalType,
       subjectId: subjectId === "all" ? null : subjectId,
       weights,
+      periodCfg,
     }),
-    [academicYear, period, evalType, subjectId, weights],
+    [academicYear, period, evalType, subjectId, weights, periodCfg],
   );
   const evalTypes = useMemo(() => availableEvaluationTypes(grades, { academicYear }), [grades, academicYear]);
 

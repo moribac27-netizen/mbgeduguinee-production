@@ -47,22 +47,22 @@ export interface ExportOptions {
 export async function buildTable(kind: ExportKind, opts: ExportOptions = {}): Promise<{ table: Table; skipped: number }> {
   let skipped = 0;
   if (kind === "classes") {
-    const d = await fetchAll((f, t) => supabase.from("classes").select("name, level, annual_fee").order("name").range(f, t));
+    const d = await fetchAll((f, t) => supabase.from("classes").select("name, level, annual_fee").order("name").order("id").range(f, t));
     return { skipped, table: { headers: ["Nom", "Niveau", "Frais annuels"], rows: d.map((r: any) => [safe(r.name), safe(r.level), r.annual_fee ?? null]) } };
   }
   if (kind === "subjects") {
-    const d = await fetchAll((f, t) => supabase.from("subjects").select("name, coefficient").order("name").range(f, t));
+    const d = await fetchAll((f, t) => supabase.from("subjects").select("name, coefficient").order("name").order("id").range(f, t));
     return { skipped, table: { headers: ["Matière", "Coefficient"], rows: d.map((r: any) => [safe(r.name), r.coefficient ?? null]) } };
   }
   if (kind === "teachers") {
-    const d = await fetchAll((f, t) => supabase.from("teachers").select("matricule, full_name, phone, email, subjects, hire_date").order("full_name").range(f, t));
+    const d = await fetchAll((f, t) => supabase.from("teachers").select("matricule, full_name, phone, email, subjects, hire_date").order("full_name").order("id").range(f, t));
     return { skipped, table: { headers: ["Matricule", "Nom complet", "Téléphone", "Email", "Matières", "Date d'embauche"],
       rows: d.map((r: any) => [safe(r.matricule), safe(r.full_name), safe(r.phone), safe(r.email), safe((r.subjects ?? []).join(", ")), safe(r.hire_date)]) } };
   }
   if (kind === "students") {
     const d = await fetchAll((f, t) => supabase.from("students")
       .select("matricule, full_name, gender, birth_date, birth_place, address, parent_name, parent_phone, enrollment_date, status, classes(name)")
-      .order("full_name").range(f, t));
+      .order("full_name").order("id").range(f, t));
     return { skipped, table: { headers: ["Matricule", "Nom complet", "Sexe", "Date de naissance", "Lieu de naissance", "Adresse", "Parent", "Téléphone parent", "Date d'inscription", "Statut", "Classe"],
       rows: d.map((r: any) => [safe(r.matricule), safe(r.full_name), safe(r.gender), safe(r.birth_date), safe(r.birth_place), safe(r.address), safe(r.parent_name), safe(r.parent_phone), safe(r.enrollment_date), safe(r.status), safe(r.classes?.name)]) } };
   }
@@ -71,7 +71,7 @@ export async function buildTable(kind: ExportKind, opts: ExportOptions = {}): Pr
       .select("student_id, score, max_score, period, evaluation_type, academic_year, students(matricule, full_name, classes(name)), subjects(name, coefficient)");
     if (opts.academicYear) q = q.eq("academic_year", opts.academicYear);
     if (opts.period) q = q.eq("period", opts.period);
-    return q.order("created_at").range(f, t);
+    return q.order("created_at").order("id").range(f, t);
   });
   const rows: Cell[][] = [];
   for (const r of d as any[]) {

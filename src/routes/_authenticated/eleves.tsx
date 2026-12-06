@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { fetchAll } from "@/lib/fetch-all";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,14 +46,12 @@ function ElevesPage() {
 
   const { data: students = [] } = useQuery({
     queryKey: ["students"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("students")
-        .select("*, classes(name, level)")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchAll((from, to) => supabase
+      .from("students")
+      .select("*, classes(name, level)")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)),
   });
   const { info: planInfo } = usePerStudentPlan();
   const { paidIds, isUnlocked } = usePaidStudentIds(planInfo.schoolId, planInfo.academicYear, planInfo.isPerStudent);
