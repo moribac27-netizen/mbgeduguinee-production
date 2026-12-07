@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { fetchAll } from "@/lib/fetch-all";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,7 +33,6 @@ const db = supabase as any;
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(Math.round(n)).replace(/[  ]/g, " ");
 const dateFr = (d: string) => new Date(String(d).slice(0, 10) + "T00:00:00").toLocaleDateString("fr-FR");
 const today = () => new Date().toISOString().slice(0, 10);
-const ROW_LIMIT = 1000;
 
 /** Lignes du compte de résultat : par catégorie du plan comptable si disponible, sinon par type historique. */
 function byCat(cats: any, types: Record<string, number> | undefined, labels: Record<string, string>): Array<{ key: string; label: string; total: number }> {
@@ -95,12 +95,15 @@ function AccountingPage() {
 
   function useEntries(table: "revenues" | "expenses" | "account_transfers") {
     return useQuery({ queryKey: ["acc", table, range, accountId, showVoided], queryFn: async () => {
-      let q = db.from(table).select(table === "account_transfers" ? "*, from:financial_accounts!account_transfers_from_account_id_fkey(name), to:financial_accounts!account_transfers_to_account_id_fkey(name)" : "*, financial_accounts(name), accounting_categories(code,label)").order("occurred_at", { ascending: false }).limit(ROW_LIMIT);
-      if (range.from) q = q.gte("occurred_at", range.from);
-      if (range.to) q = q.lte("occurred_at", range.to);
-      if (accountId !== "all") q = table === "account_transfers" ? q.or(`from_account_id.eq.${accountId},to_account_id.eq.${accountId}`) : q.eq("account_id", accountId);
-      if (!showVoided) q = q.is("voided_at", null);
-      const { data, error } = await q; if (error) throw error; return (data ?? []) as any[];
+      const build = (from: number, to: number) => {
+        let q = db.from(table).select(table === "account_transfers" ? "*, from:financial_accounts!account_transfers_from_account_id_fkey(name), to:financial_accounts!account_transfers_to_account_id_fkey(name)" : "*, financial_accounts(name), accounting_categories(code,label)");
+        if (range.from) q = q.gte("occurred_at", range.from);
+        if (range.to) q = q.lte("occurred_at", range.to);
+        if (accountId !== "all") q = table === "account_transfers" ? q.or(`from_account_id.eq.${accountId},to_account_id.eq.${accountId}`) : q.eq("account_id", accountId);
+        if (!showVoided) q = q.is("voided_at", null);
+        return q.order("occurred_at", { ascending: false }).order("id").range(from, to);
+      };
+      return (await fetchAll<any>(build)) as any[];
     } });
   }
   const revenuesQ = useEntries("revenues");
@@ -116,7 +119,6 @@ function AccountingPage() {
   const selectedAccount = accountId === "all" ? null : accounts.find((a: any) => a.account_id === accountId);
   // Quand un compte est choisi, le solde affiché est celui de CE compte (et non le total de tous les comptes).
   const consolidated = (selectedAccount ? [selectedAccount] : accounts).reduce((s: number, a: any) => s + Number(a.balance), 0);
-  const truncated = [revenuesQ.data, expensesQ.data, transfersQ.data].some((d) => (d?.length ?? 0) >= ROW_LIMIT);
   const activeAccounts = accounts.filter((a: any) => a.is_active);
 
   const journal = useMemo(() => [
@@ -166,7 +168,6 @@ function AccountingPage() {
       {(balances.isError || summary.isError) && (
         <p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">Les données comptables ne sont pas disponibles (migration SQL de la comptabilité non appliquée ou droits insuffisants).</p>
       )}
-      {truncated && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Les listes affichent au plus {ROW_LIMIT} lignes : réduisez la période pour tout voir. Les totaux ci-dessous restent exacts.</p>}
 
       {unpostedCount > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 print:hidden">
@@ -1041,15 +1042,14 @@ function ReconciliationPanel({ accounts, onDone }: { accounts: any[]; onDone: ()
     enabled: !!accountId,
     queryFn: async () => {
       const [rev, exp, tr] = await Promise.all([
-        db.from("revenues").select("id, occurred_at, amount, description, reference, reconciled_at").eq("account_id", accountId).is("voided_at", null).order("occurred_at", { ascending: false }).limit(ROW_LIMIT),
-        db.from("expenses").select("id, occurred_at, amount, description, reference, reconciled_at").eq("account_id", accountId).is("voided_at", null).order("occurred_at", { ascending: false }).limit(ROW_LIMIT),
-        db.from("account_transfers").select("id, occurred_at, amount, note, reference, reconciled_at, from_account_id, to_account_id").or(`from_account_id.eq.${accountId},to_account_id.eq.${accountId}`).is("voided_at", null).order("occurred_at", { ascending: false }).limit(ROW_LIMIT),
+        fetchAll<any>((f, t) => db.from("revenues").select("id, occurred_at, amount, description, reference, reconciled_at").eq("account_id", accountId).is("voided_at", null).order("occurred_at", { ascending: false }).order("id").range(f, t)),
+        fetchAll<any>((f, t) => db.from("expenses").select("id, occurred_at, amount, description, reference, reconciled_at").eq("account_id", accountId).is("voided_at", null).order("occurred_at", { ascending: false }).order("id").range(f, t)),
+        fetchAll<any>((f, t) => db.from("account_transfers").select("id, occurred_at, amount, note, reference, reconciled_at, from_account_id, to_account_id").or(`from_account_id.eq.${accountId},to_account_id.eq.${accountId}`).is("voided_at", null).order("occurred_at", { ascending: false }).order("id").range(f, t)),
       ]);
-      for (const r of [rev, exp, tr]) if (r.error) throw r.error;
       const rows = [
-        ...(rev.data ?? []).map((r: any) => ({ kind: "revenue", id: r.id, date: r.occurred_at, label: "Recette" + (r.description ? " — " + r.description : ""), ref: r.reference, signed: Number(r.amount), pointed: !!r.reconciled_at })),
-        ...(exp.data ?? []).map((r: any) => ({ kind: "expense", id: r.id, date: r.occurred_at, label: "Dépense" + (r.description ? " — " + r.description : ""), ref: r.reference, signed: -Number(r.amount), pointed: !!r.reconciled_at })),
-        ...(tr.data ?? []).map((r: any) => ({ kind: "transfer", id: r.id, date: r.occurred_at, label: (r.to_account_id === accountId ? "Virement reçu" : "Virement émis") + (r.note ? " — " + r.note : ""), ref: r.reference, signed: r.to_account_id === accountId ? Number(r.amount) : -Number(r.amount), pointed: !!r.reconciled_at })),
+        ...rev.map((r: any) => ({ kind: "revenue", id: r.id, date: r.occurred_at, label: "Recette" + (r.description ? " — " + r.description : ""), ref: r.reference, signed: Number(r.amount), pointed: !!r.reconciled_at })),
+        ...exp.map((r: any) => ({ kind: "expense", id: r.id, date: r.occurred_at, label: "Dépense" + (r.description ? " — " + r.description : ""), ref: r.reference, signed: -Number(r.amount), pointed: !!r.reconciled_at })),
+        ...tr.map((r: any) => ({ kind: "transfer", id: r.id, date: r.occurred_at, label: (r.to_account_id === accountId ? "Virement reçu" : "Virement émis") + (r.note ? " — " + r.note : ""), ref: r.reference, signed: r.to_account_id === accountId ? Number(r.amount) : -Number(r.amount), pointed: !!r.reconciled_at })),
       ];
       return rows.sort((a, b) => (a.date === b.date ? 0 : a.date > b.date ? -1 : 1));
     },
