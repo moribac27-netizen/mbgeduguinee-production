@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { fetchAll } from "@/lib/fetch-all";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,12 +29,22 @@ function PayrollPage() {
 
   const { data: contracts = [] } = useQuery({
     queryKey: ["contracts"],
-    queryFn: async () => (await supabase.from("employee_contracts").select("*").order("created_at", { ascending: false })).data ?? [],
+    queryFn: () => fetchAll<any>((from, to) => supabase.from("employee_contracts").select("*").order("created_at", { ascending: false }).order("id").range(from, to) as any),
   });
   const { data: payslips = [] } = useQuery({
     queryKey: ["payslips"],
-    queryFn: async () => (await supabase.from("payslips").select("*, employee_contracts(full_name, position)").order("period_year", { ascending: false }).order("period_month", { ascending: false })).data ?? [],
+    queryFn: () => fetchAll<any>((from, to) => supabase.from("payslips").select("*, employee_contracts(full_name, position)").order("period_year", { ascending: false }).order("period_month", { ascending: false }).order("id").range(from, to) as any),
   });
+  async function markPaid(p: any) {
+    if (!confirm(`Marquer le bulletin de ${p.employee_contracts?.full_name ?? "cet employé"} comme payé ? Il sera ensuite comptabilisable.`)) return;
+    const { data, error } = await supabase.from("payslips").update({ paid: true } as any).eq("id", p.id).eq("paid", false).select("id");
+    if (error) return toast.error(error.message);
+    if (!data || data.length === 0) return toast.error("Ce bulletin est déjà marqué payé.");
+    toast.success("Bulletin marqué payé");
+    qc.invalidateQueries({ queryKey: ["payslips"] });
+    qc.invalidateQueries({ queryKey: ["acc"] });
+  }
+
   const { data: leaves = [] } = useQuery({
     queryKey: ["leaves"],
     queryFn: async () => (await supabase.from("employee_leaves").select("*, employee_contracts(full_name)").order("start_date", { ascending: false })).data ?? [],
@@ -90,7 +101,12 @@ function PayrollPage() {
                     <TableCell className="text-success">+{fmt(Number(p.bonuses) + Number(p.overtime_amount))}</TableCell>
                     <TableCell className="text-destructive">-{fmt(Number(p.advances) + Number(p.deductions))}</TableCell>
                     <TableCell className="text-right font-bold">{fmt(Number(p.net_pay))} GNF</TableCell>
-                    <TableCell><Badge variant={p.paid ? "default" : "outline"}>{p.paid ? "Payé" : "En attente"}</Badge></TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={p.paid ? "default" : "outline"}>{p.paid ? "Payé" : "En attente"}</Badge>
+                        {!p.paid && <Button size="sm" variant="outline" onClick={() => markPaid(p)}>Marquer payé</Button>}
+                      </div>
+                    </TableCell>
                     <TableCell><Button size="icon" variant="ghost" onClick={() => setPrinting(p)}><FileText className="size-4" /></Button></TableCell>
                   </TableRow>
                 ))}
@@ -170,6 +186,10 @@ function PayslipDialog({ contracts, onSaved }: { contracts: any[]; onSaved: () =
   }
   async function save() {
     if (!form.contract_id) return toast.error("Choisissez un contrat");
+    if (!Number.isFinite(net) || net < 0) return toast.error("Le net à payer est invalide (il ne peut pas être négatif).");
+    const { data: dup, error: dupErr } = await supabase.from("payslips").select("id").eq("contract_id", form.contract_id).eq("period_month", form.period_month).eq("period_year", form.period_year).limit(1);
+    if (dupErr) return toast.error(dupErr.message);
+    if (dup && dup.length > 0) return toast.error("Un bulletin existe déjà pour cet employé et cette période.");
     const { error } = await supabase.from("payslips").insert({ ...form, net_pay: net } as any);
     if (error) return toast.error(error.message);
     toast.success("Bulletin créé"); setOpen(false); onSaved();

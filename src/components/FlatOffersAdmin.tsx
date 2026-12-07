@@ -40,8 +40,15 @@ export function FlatOffersAdmin() {
     const { data, error } = await db.rpc("flat_offers_overview"); if (error) throw error; return (data ?? []) as any[];
   } });
   const payments = useQuery({ queryKey: ["flat-admin", "payments"], queryFn: async () => {
-    const { data, error } = await db.from("school_flat_payments").select("*").order("declared_at", { ascending: false }).limit(200);
-    if (error) throw error; return (data ?? []) as any[];
+    // Paiements en attente (tous, sans plafond) + 200 derniers pour l'historique : un paiement ancien reste validable.
+    const [pend, hist] = await Promise.all([
+      db.from("school_flat_payments").select("*").eq("status", "PENDING").order("declared_at", { ascending: false }).limit(1000),
+      db.from("school_flat_payments").select("*").order("declared_at", { ascending: false }).limit(200),
+    ]);
+    if (pend.error) throw pend.error;
+    if (hist.error) throw hist.error;
+    const seen = new Set<string>();
+    return [...(pend.data ?? []), ...(hist.data ?? [])].filter((r: any) => (seen.has(r.id) ? false : (seen.add(r.id), true))) as any[];
   } });
   const schools = useQuery({ queryKey: ["flat-admin", "schools"], queryFn: async () => {
     const { data, error } = await db.from("schools").select("id,name"); if (error) throw error; return (data ?? []) as any[];

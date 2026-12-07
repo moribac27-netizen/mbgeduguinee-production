@@ -54,7 +54,7 @@ function StocksPage() {
   const active = rows.filter((r: any) => r.active);
   const filtered = active.filter((r: any) => !q.trim() || `${r.name} ${r.category ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()));
   const alerts = active.filter((r: any) => r.status !== "ok");
-  const value = active.reduce((a: number, r: any) => a + r.qty * Number(r.unit_cost ?? 0), 0);
+  const value = active.reduce((a: number, r: any) => a + Math.max(Number(r.qty) || 0, 0) * Number(r.unit_cost ?? 0), 0);
 
   if (levels.isError) return <p className="text-destructive">Impossible de charger les stocks.</p>;
 
@@ -72,7 +72,7 @@ function StocksPage() {
         <Stat label="Articles suivis" value={String(active.length)} />
         <Stat label="En rupture" value={String(active.filter((r: any) => r.status === "rupture").length)} tone={active.some((r: any) => r.status === "rupture") ? "bad" : undefined} />
         <Stat label="Stock bas" value={String(active.filter((r: any) => r.status === "bas").length)} tone={active.some((r: any) => r.status === "bas") ? "warn" : undefined} />
-        <Stat label="Valeur du stock (GNF)" value={fmt(value)} hint="Articles dont le coût unitaire est renseigné" />
+        <Stat label="Valeur du stock (GNF)" value={fmt(Math.round(value))} hint="Articles dont le coût unitaire est renseigné" />
       </div>
 
       {alerts.length > 0 && (

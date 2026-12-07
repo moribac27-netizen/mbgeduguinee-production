@@ -12,7 +12,7 @@ export const COMPANY = {
   /** Format international sans « + » (liens tel: et wa.me). */
   phoneIntl: "224628499812",
   phoneDisplay: "+224 628 49 98 12",
-  addressLines: ["Conakry, Matoto, Samtome 2", "Guinée"],
+  addressLines: ["Conakry, Matoto", "Guinée"],
 } as const;
 
 export const companyAddress = () => COMPANY.addressLines.join(", ");

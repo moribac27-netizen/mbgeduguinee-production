@@ -284,3 +284,7 @@
   html.print-bw * { border-color: #444 !important; }
   html.print-bw img, html.print-bw svg, html.print-bw canvas { filter: grayscale(1) contrast(1.15) !important; }
 }
+
+/* Défilement fluide vers les ancres de la page publique (la barre fixe est compensée par scroll-mt sur les sections). */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
