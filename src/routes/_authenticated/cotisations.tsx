@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { fetchAll } from "@/lib/fetch-all";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,21 +47,13 @@ function CotisationsPage() {
   const { data: students = [], refetch: refetchStudents } = useQuery({
     queryKey: ["cotisation-students", info.schoolId],
     enabled: !!info.schoolId,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("students").select("id, full_name, matricule, class_id, school_id, classes(name)").eq("school_id", info.schoolId).order("full_name");
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => fetchAll<any>((from, to) => supabase.from("students").select("id, full_name, matricule, class_id, school_id, classes(name)").eq("school_id", info.schoolId).order("full_name").order("id").range(from, to) as any),
   });
 
   const { data: payments = [], refetch: refetchPayments } = useQuery({
     queryKey: ["cotisation-payments", info.schoolId, info.academicYear],
     enabled: !!info.schoolId && !!info.academicYear,
-    queryFn: async () => {
-      const { data, error } = await (supabase as any).from("student_plan_payments").select("*").eq("school_id", info.schoolId).eq("academic_year", info.academicYear).order("created_at", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => fetchAll<any>((from, to) => (supabase as any).from("student_plan_payments").select("*").eq("school_id", info.schoolId).eq("academic_year", info.academicYear).order("created_at", { ascending: false }).order("id").range(from, to)),
   });
 
   const { data: commissions = [] } = useQuery({

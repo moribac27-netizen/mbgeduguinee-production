@@ -54,7 +54,7 @@ function OffresPage() {
   const schools = useTable("schools", async () => {
     const [sc, subs] = await Promise.all([
       db.from("schools").select("id,name,city,status").order("name"),
-      db.from("school_offer_subscriptions").select("school_id,offer_id,offer_code,offer_name,academic_year,status,annual_price_per_student,school_commission_per_student,created_at").eq("status", "active"),
+      db.from("school_offer_subscriptions").select("school_id,offer_id,offer_code,offer_name,academic_year,status,annual_price_per_student,school_commission_per_student,created_at").eq("status", "active").limit(1000),
     ]);
     if (sc.error) throw sc.error;
     if (subs.error) throw subs.error;
@@ -62,9 +62,9 @@ function OffresPage() {
     for (const x of subs.data ?? []) bySchool.set(x.school_id, [...(bySchool.get(x.school_id) ?? []), x]);
     return (sc.data ?? []).map((s: any) => ({ ...s, subscriptions: bySchool.get(s.id) ?? [] }));
   });
-  const payments = useTable("payments", async () => { const { data, error } = await db.from("student_plan_payments").select("*").order("created_at", { ascending: false }).limit(1000); if (error) throw error; return data ?? []; });
-  const commissions = useTable("commissions", async () => { const { data, error } = await db.from("school_commissions").select("*").order("created_at", { ascending: false }).limit(2000); if (error) throw error; return data ?? []; });
-  const payouts = useTable("payouts", async () => { const { data, error } = await db.from("commission_payouts").select("*").order("created_at", { ascending: false }).limit(500); if (error) throw error; return data ?? []; });
+  const payments = useTable("payments", () => fetchAll<any>((from, to) => db.from("student_plan_payments").select("*").order("created_at", { ascending: false }).order("id").range(from, to)));
+  const commissions = useTable("commissions", () => fetchAll<any>((from, to) => db.from("school_commissions").select("*").order("created_at", { ascending: false }).order("id").range(from, to)));
+  const payouts = useTable("payouts", () => fetchAll<any>((from, to) => db.from("commission_payouts").select("*").order("created_at", { ascending: false }).order("id").range(from, to)));
   const history = useTable("history", async () => {
     const [h, a, sb] = await Promise.all([
       db.from("subscription_offer_history").select("*").order("changed_at", { ascending: false }).limit(100),

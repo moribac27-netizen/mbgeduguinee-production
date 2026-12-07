@@ -315,8 +315,8 @@ function Landing() {
   const openLogin = () => { setMenuOpen(false); setLoginOpen(true); };
 
   return (
-    <div className="min-h-screen scroll-smooth overflow-x-hidden bg-[#F5F9FF] text-[#0B1F3A]">
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
+    <div className="min-h-screen overflow-x-clip bg-[#F5F9FF] text-[#0B1F3A]">
+      <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/90 shadow-sm backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 lg:px-8">
           <Link to="/" className="flex shrink-0 items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-xl text-white shadow-sm" style={{ background: `linear-gradient(135deg, ${BLUE}, ${DEEP})` }}><School className="size-5" /></div>

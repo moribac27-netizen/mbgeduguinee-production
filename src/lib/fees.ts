@@ -21,9 +21,11 @@ export interface PaymentLike { amount: number | string | null; validation_status
 
 /** Total validé imputé sur les frais annuels (les remboursements, négatifs, sont déduits). */
 export function tuitionPaid(payments: PaymentLike[] | null | undefined, since: string = academicYearStart()): number {
-  return (payments ?? [])
+  const total = (payments ?? [])
     .filter((p) => p.validation_status === "validé" && isTuitionPayment(p.payment_type) && (!p.paid_at || String(p.paid_at).slice(0, 10) >= since))
     .reduce((s, p) => s + Number(p.amount ?? 0), 0);
+  // Jamais négatif : un remboursement d'un paiement de l'année précédente ne doit pas creuser l'année en cours.
+  return Math.max(0, total);
 }
 
 export interface FeeStatus { due: number; paid: number; remaining: number; pct: number; adjustment: number }

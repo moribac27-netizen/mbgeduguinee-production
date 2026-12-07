@@ -57,23 +57,22 @@ function PaymentsPage() {
         supabase.from("students").select("id, full_name, matricule, parent_phone, classes(name, annual_fee), payments(amount, validation_status, payment_type, paid_at)")
           .order("full_name").order("id").range(from, to) as any),
   });
-  const { data: adjustmentRows = [] } = useQuery({
+  const { data: adjustmentRows = [], isError: adjustmentsError } = useQuery({
     queryKey: ["fee-adjustments", getCurrentAcademicYear()],
-    queryFn: async () => {
-      // Réductions non annulées de l'année scolaire en cours (visibles par la direction et la comptabilité seulement).
-      const { data, error } = await (supabase as any).from("fee_adjustments").select("student_id, amount").eq("academic_year", getCurrentAcademicYear()).is("voided_at", null);
-      if (error) return [] as any[];
-      return (data ?? []) as any[];
-    },
+    // Réductions non annulées de l'année scolaire en cours (visibles par la direction et la comptabilité seulement).
+    // Une erreur est remontée (et non transformée en liste vide) pour ne pas afficher des dus au plein tarif.
+    queryFn: () => fetchAll<any>((from, to) => (supabase as any).from("fee_adjustments").select("student_id, amount").eq("academic_year", getCurrentAcademicYear()).is("voided_at", null).order("id").range(from, to)),
   });
   const adjustmentMap = useMemo(() => adjustmentsByStudent(adjustmentRows), [adjustmentRows]);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const { data: reminders = [] } = useQuery({
     queryKey: ["payment-reminders"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("payment_reminders").select("student_id, sent_at").order("sent_at", { ascending: false }).limit(5000);
-      if (error) return [] as any[]; // avant l'installation du SQL : pas de relances connues
-      return (data ?? []) as any[];
+      try {
+        return await fetchAll<any>((from, to) => (supabase as any).from("payment_reminders").select("student_id, sent_at").order("sent_at", { ascending: false }).order("id").range(from, to));
+      } catch {
+        return [] as any[]; // avant l'installation du SQL : pas de relances connues
+      }
     },
   });
   const lastReminder = useMemo(() => {
@@ -101,9 +100,8 @@ function PaymentsPage() {
     queryKey: ["payments-posted"],
     retry: false,
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("revenues").select("payment_id").not("payment_id", "is", null).is("voided_at", null);
-      if (error) throw error;
-      return new Set<string>((data ?? []).map((r: any) => r.payment_id));
+      const rows = await fetchAll<any>((from, to) => (supabase as any).from("revenues").select("payment_id").not("payment_id", "is", null).is("voided_at", null).order("id").range(from, to));
+      return new Set<string>(rows.map((r: any) => r.payment_id));
     },
   });
   const { data: accounts = [] } = useQuery({
@@ -121,9 +119,11 @@ function PaymentsPage() {
     queryKey: ["payment-refunds"],
     retry: false,
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("payment_refunds").select("payment_id, refund_payment_id, amount, reason").limit(5000);
-      if (error) return [] as any[];
-      return (data ?? []) as any[];
+      try {
+        return await fetchAll<any>((from, to) => (supabase as any).from("payment_refunds").select("payment_id, refund_payment_id, amount, reason").order("id").range(from, to));
+      } catch {
+        return [] as any[];
+      }
     },
   });
   const refundedOf = useMemo(() => {
@@ -170,8 +170,12 @@ function PaymentsPage() {
       if (rnErr) return toast.error(rnErr.message);
       patch.receipt_number = rn;
     }
-    const { error } = await supabase.from("payments").update(patch).eq("id", p.id);
+    const { data: updated, error } = await supabase.from("payments").update(patch).eq("id", p.id).eq("validation_status", "en_attente").select("id");
     if (error) return toast.error(error.message);
+    if (!updated || updated.length === 0) {
+      qc.invalidateQueries({ queryKey: ["payments"] });
+      return toast.error("Ce paiement a déjà été traité par un autre utilisateur. La liste a été actualisée.");
+    }
     toast.success("Paiement validé", showAccounting ? { action: { label: "Comptabiliser", onClick: () => setPostTarget({ ...p, ...patch }) } } : undefined);
     qc.invalidateQueries({ queryKey: ["payments"] });
     qc.invalidateQueries({ queryKey: ["students-payments"] });
@@ -181,17 +185,28 @@ function PaymentsPage() {
     const reason = window.prompt("Motif du rejet ?");
     if (!reason) return;
     const { data: uid } = await supabase.auth.getUser();
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from("payments")
       .update({ validation_status: "rejeté", rejection_reason: reason, validated_by: uid.user?.id, validated_at: new Date().toISOString() })
-      .eq("id", p.id);
+      .eq("id", p.id)
+      .eq("validation_status", "en_attente")
+      .select("id");
     if (error) return toast.error(error.message);
+    if (!updated || updated.length === 0) {
+      qc.invalidateQueries({ queryKey: ["payments"] });
+      return toast.error("Ce paiement a déjà été traité. La liste a été actualisée.");
+    }
     toast.success("Paiement rejeté");
     qc.invalidateQueries({ queryKey: ["payments"] });
   }
 
   return (
     <div className="space-y-6">
+      {adjustmentsError && (
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          Les réductions et bourses n'ont pas pu être chargées : les montants dus affichés peuvent être incomplets (élèves exonérés signalés en retard). Actualisez la page avant de relancer des familles.
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold">Paiements</h1>
