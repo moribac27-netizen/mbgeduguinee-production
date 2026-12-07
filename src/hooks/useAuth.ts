@@ -98,7 +98,8 @@ const STAFF_ROLES: AppRole[] = [
 
 export function primaryRole(roles: AppRole[]): AppRole | null {
   if (roles.length === 0) return null;
-  for (const r of ["admin", "directeur", "proviseur", "directeur_etudes", "comptable", "enseignant", "surveillant", "parent", "eleve"] as AppRole[]) {
+  // Tous les rôles du personnel passent avant parent/élève (ex. secrétariat + parent → menu du secrétariat).
+  for (const r of ["admin", "directeur", "proviseur", "directeur_etudes", "comptable", "enseignant", "surveillant", "secretariat", "rh", "bibliothecaire", "infirmerie", "educatrice_maternelle", "responsable_transport", "responsable_cantine", "parent", "eleve"] as AppRole[]) {
     if (roles.includes(r)) return r;
   }
   return roles[0];

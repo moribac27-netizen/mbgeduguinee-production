@@ -179,11 +179,7 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
       {/* Signatures : cachet et signature réels de l'établissement */}
       <SchoolSignatureBlock />
 
-      <SchoolPrintFooter school={school} />
-
-      <div className="text-[9px] text-center mt-2 text-slate-500">
-        Réf. {documentRef} · Bulletin généré par MBGEduGuinée — {new Date().toLocaleDateString("fr-FR")}
-      </div>
+      <SchoolPrintFooter school={school} documentRef={documentRef} />
     </div>
   );
 

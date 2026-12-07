@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,4 +42,34 @@ export function RoleGuard() {
   }, [pathname, roles, isSuperAdmin, rolesLoading, saLoading, rolesError, saError, navigate]);
 
   return null;
+}
+/**
+ * Affiche la page seulement une fois l'accès confirmé : pas de page interdite montée (ni de requêtes lancées)
+ * pendant le chargement des rôles, et un écran d'erreur avec « Réessayer » si les rôles n'ont pas pu être lus.
+ */
+export function AccessGate({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { roles, loading: rolesLoading, error: rolesError } = useRoles();
+  const { isSuperAdmin, loading: saLoading, error: saError } = useSuperAdmin();
+
+  if (rolesLoading || saLoading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground" role="status" aria-live="polite">
+        Chargement de votre espace…
+      </div>
+    );
+  }
+  if (rolesError || saError) {
+    return (
+      <div className="mx-auto max-w-md rounded-xl border bg-card p-6 text-center" role="alert">
+        <div className="font-display text-lg font-bold">Impossible de vérifier vos accès</div>
+        <p className="mt-2 text-sm text-muted-foreground">Un problème de connexion empêche de charger vos droits. Vos données ne sont pas affectées.</p>
+        <button className="mt-4 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" onClick={() => window.location.reload()}>Réessayer</button>
+      </div>
+    );
+  }
+  // Accès refusé : RoleGuard redirige vers l'accueil du rôle ; on n'affiche rien en attendant.
+  if (!isSuperAdmin && roles.length === 0) return null;
+  if (!canAccess(pathname, roles, isSuperAdmin)) return null;
+  return <>{children}</>;
 }

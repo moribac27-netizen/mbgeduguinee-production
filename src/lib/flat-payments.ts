@@ -1,4 +1,5 @@
 import { withPrintMode } from "@/lib/print-mode";
+import { COMPANY, companyAddress } from "@/lib/company";
 /** Mois de l'année académique « AAAA-AAAA+1 » : septembre → août, au format 1er du mois. */
 export function monthsOfAcademicYear(year: string): Array<{ value: string; label: string }> {
   const y = Number(String(year).split("-")[0]);
@@ -57,6 +58,9 @@ export function flatPaymentErrorMessage(raw: string | undefined | null): string 
 
 const esc = (t: unknown) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
+/** Coordonnées de la PLATEFORME (émettrice de ce document, pas de l'école). */
+const platformLine = () => `${COMPANY.legalName} · ${companyAddress()} · ${COMPANY.phoneDisplay} · ${COMPANY.email}`;
+
 /** Ouvre un reçu imprimable pour un paiement de forfait VALIDÉ (aucun reçu pour un paiement en attente ou rejeté). */
 export function printFlatReceipt(p: { reference: string; period_type: string; period_month: string | null; amount: number | string; payer_reference: string; status: string; reviewed_at?: string | null; academic_year: string; months_covered?: number | null }, schoolName: string, offerName: string): void {
   if (p.status !== "VALIDATED" || typeof window === "undefined") return;
@@ -66,7 +70,7 @@ export function printFlatReceipt(p: { reference: string; period_type: string; pe
   if (!w) return;
   w.document.write(withPrintMode(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Reçu ${esc(p.reference)}</title>
   <style>body{font-family:Arial,sans-serif;margin:40px;color:#0B1F3A}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:20px}td{border:1px solid #cbd5e1;padding:10px}td:first-child{width:38%;background:#f1f5f9;font-weight:bold}.s{margin-top:28px;font-size:12px;color:#475569}</style></head>
-  <body><h1>MBGEduGuinée — Reçu de paiement du forfait établissement</h1>
+  <body><h1>MBGEduGuinée — Reçu de paiement du forfait établissement</h1><p class="s">${esc(platformLine())}</p>
   <table><tr><td>Reçu n°</td><td>${esc(p.reference)}</td></tr><tr><td>Établissement</td><td>${esc(schoolName)}</td></tr><tr><td>Plan</td><td>${esc(offerName)}</td></tr>
   <tr><td>Période payée</td><td>${esc(period)}</td></tr><tr><td>Montant</td><td>${esc(amount)}</td></tr><tr><td>Référence du paiement</td><td>${esc(p.payer_reference)}</td></tr>
   <tr><td>Validé le</td><td>${p.reviewed_at ? esc(new Date(p.reviewed_at).toLocaleString("fr-FR")) : "—"}</td></tr></table>
@@ -89,7 +93,7 @@ export function printFlatInvoice(p: { reference: string; period_type: string; pe
   if (!w) return;
   w.document.write(withPrintMode(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Facture ${esc(flatInvoiceNumber(p.reference))}</title>
   <style>body{font-family:Arial,sans-serif;margin:40px;color:#0B1F3A}h1{font-size:22px;margin:0}.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0B1F3A;padding-bottom:12px}.badge{border:2px solid #15803d;color:#15803d;padding:4px 12px;font-weight:bold;transform:rotate(-4deg)}table{border-collapse:collapse;width:100%;margin-top:22px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left}th{background:#f1f5f9}.r{text-align:right}.tot td{font-weight:bold;background:#f8fafc}.s{margin-top:28px;font-size:12px;color:#475569}</style></head>
-  <body><div class="top"><div><h1>FACTURE</h1><div>MBGEduGuinée — plateforme de gestion scolaire</div></div><div class="badge">PAYÉE</div></div>
+  <body><div class="top"><div><h1>FACTURE</h1><div>MBGEduGuinée — plateforme de gestion scolaire</div><div style="font-size:11px;color:#475569">${esc(platformLine())}</div></div><div class="badge">PAYÉE</div></div>
   <p><b>Facture n° :</b> ${esc(flatInvoiceNumber(p.reference))}<br><b>Date :</b> ${esc(issued)}<br><b>Établissement :</b> ${esc(schoolName)}<br><b>Année scolaire :</b> ${esc(p.academic_year)}</p>
   <table><thead><tr><th>Désignation</th><th>Période</th><th class="r">Montant</th></tr></thead>
   <tbody><tr><td>Forfait établissement — ${esc(offerName)}</td><td>${esc(period)}</td><td class="r">${esc(gnf(Number(p.amount)))}</td></tr></tbody>

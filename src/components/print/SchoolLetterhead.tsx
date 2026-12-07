@@ -43,7 +43,7 @@ export function SchoolPrintFooter({ school, documentRef }: { school: SchoolInfo 
   return (
     <div className="mbg-print-footer">
       <span>{school?.name ?? "Établissement"}{school?.phone ? ` · ${school.phone}` : ""}</span>
-      <span>{documentRef ? `Réf. ${documentRef} · ` : ""}Document généré par MBGEduGuinée le ${new Date().toLocaleDateString("fr-FR")}</span>
+      <span>{documentRef ? `Réf. ${documentRef} · ` : ""}Document généré par MBGEduGuinée le {new Date().toLocaleDateString("fr-FR")}</span>
     </div>
   );
 }

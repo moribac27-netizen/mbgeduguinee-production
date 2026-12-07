@@ -15,7 +15,7 @@ function header(meta: PdfMeta, title: string, subtitle?: string, reference?: str
   return `<header>
   ${meta.logoUrl ? `<img src="${esc(meta.logoUrl)}" alt="" />` : ""}
   <div style="flex:1">
-    <div class="school">${esc(meta.schoolName || "MBGEduGuinée")}</div>
+    <div class="school">${esc(meta.schoolName || "Établissement scolaire")}</div>
     ${meta.schoolAddress ? `<div class="addr">${esc(meta.schoolAddress)}</div>` : ""}
     ${meta.schoolContact ? `<div class="addr">${esc(meta.schoolContact)}</div>` : ""}
     ${meta.academicYear ? `<div class="addr">Année scolaire : ${esc(meta.academicYear)}</div>` : ""}

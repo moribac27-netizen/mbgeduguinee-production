@@ -39,7 +39,9 @@ export function OfferGuard() {
       denied.current = pathname;
       const m = moduleOfPath(pathname);
       toast.error("Module non inclus dans l'offre", { description: `${m ? MODULE_LABELS[m] : "Ce module"} n'est pas disponible avec l'offre ${offer.name} de votre établissement.` });
-      navigate({ to: homeForRoles(roles, false), replace: true });
+      // Si l'accueil du rôle est lui-même bloqué par l'offre, on évite une page bloquée sans issue.
+      const home = homeForRoles(roles, false);
+      navigate({ to: pathBlockedByOffer(home, offer, false) ? "/mon-compte" : home, replace: true });
       return;
     }
     denied.current = null;

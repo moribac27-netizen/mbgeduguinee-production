@@ -119,14 +119,14 @@ export function exportPDF(title: string, rows: any[], columns: ExportColumn[], m
   <main class="doc">
     <header class="letterhead">
       ${meta.logoUrl ? `<img class="logo" src="${esc(meta.logoUrl)}" alt="Logo" />` : `<div class="logo"></div>`}
-      <div><div class="school">${esc(meta.schoolName || "MBGEduGuinée")}</div>${meta.schoolAddress ? `<div class="muted">${esc(meta.schoolAddress)}</div>` : ""}${meta.schoolContact ? `<div class="muted">${esc(meta.schoolContact)}</div>` : ""}</div>
+      <div><div class="school">${esc(meta.schoolName || "Établissement scolaire")}</div>${meta.schoolAddress ? `<div class="muted">${esc(meta.schoolAddress)}</div>` : ""}${meta.schoolContact ? `<div class="muted">${esc(meta.schoolContact)}</div>` : ""}</div>
       <div class="docmeta"><strong>RÉPUBLIQUE DE GUINÉE</strong><br/>Travail — Justice — Solidarité${meta.academicYear ? `<br/>Année scolaire : ${esc(meta.academicYear)}` : ""}<h1>${esc(title)}</h1><div class="sub">${esc(meta.subtitle || "")}${meta.subtitle ? " · " : ""}${generated}</div></div>
     </header>
-    <div class="summary"><div class="stat"><div class="stat-label">Document</div><div class="stat-value">${esc(reference)}</div></div><div class="stat"><div class="stat-label">Enregistrements</div><div class="stat-value">${rows.length}</div></div><div class="stat"><div class="stat-label">Établissement</div><div class="stat-value">${esc(meta.schoolName || "MBGEduGuinée")}</div></div><div class="stat"><div class="stat-label">Émis le</div><div class="stat-value">${esc(generated)}</div></div></div>
+    <div class="summary"><div class="stat"><div class="stat-label">Document</div><div class="stat-value">${esc(reference)}</div></div><div class="stat"><div class="stat-label">Enregistrements</div><div class="stat-value">${rows.length}</div></div><div class="stat"><div class="stat-label">Établissement</div><div class="stat-value">${esc(meta.schoolName || "Établissement scolaire")}</div></div><div class="stat"><div class="stat-label">Émis le</div><div class="stat-value">${esc(generated)}</div></div></div>
     <div class="section-title">Données du rapport</div>
     <table><thead><tr>${columns.map((c) => `<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${columns.map((c) => `<td>${esc(cell(r,c))}</td>`).join("")}</tr>`).join("")}</tbody></table>
     ${signatureBlockHtml(meta)}
-    <footer class="footer"><span>${esc(meta.schoolName || "MBGEduGuinée")}${meta.schoolContact ? ` · ${esc(meta.schoolContact)}` : ""}</span><span>Réf. ${esc(reference)} · Document généré par MBGEduGuinée</span></footer>
+    <footer class="footer"><span>${esc(meta.schoolName || "Établissement scolaire")}${meta.schoolContact ? ` · ${esc(meta.schoolContact)}` : ""}</span><span>Réf. ${esc(reference)} · Document généré par MBGEduGuinée</span></footer>
   </main><script>window.onload=function(){setTimeout(function(){window.print();},350)};<\/script></body></html>`;
   const w = window.open("", "_blank", "width=1200,height=800");
   if (!w) return false;

@@ -367,7 +367,7 @@ async function printTest(form: any) {
   const legalNotice = form.receipt_legal_notice || "";
   const footerNote = form.receipt_footer_note || "Reçu généré électroniquement — vérifiable en ligne via QR code.";
   const directorName = form.director_name || "Le Directeur";
-  const schoolName = form.name || "MBGEduGuinée";
+  const schoolName = form.name || "Établissement scolaire";
   const schoolAddress = form.address || "";
   const schoolPhone = form.phone || "";
   const schoolEmail = form.email || "";
