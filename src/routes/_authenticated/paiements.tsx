@@ -642,6 +642,7 @@ function PaymentDialog({ students, onClose }: any) {
 }
 
 async function printReceipt(p: any, school: any) {
+  if (!school) { toast.error("Établissement introuvable : le reçu ne peut pas être imprimé sans l'identité de l'école."); return; }
   if (!p.receipt_number) return toast.error("Le reçu n'est pas encore validé");
   const verifyUrl = `${window.location.origin}/verifier-recu/${encodeURIComponent(p.receipt_number)}`;
   let qrDataUrl = "";
@@ -658,7 +659,7 @@ async function printReceipt(p: any, school: any) {
 
   const w = window.open("", "_blank", "width=800,height=900");
   if (!w) return;
-  const schoolName = school?.name ?? "MBGEduGuinée";
+  const schoolName = school?.name ?? "Établissement scolaire";
   const schoolAddress = school?.address ?? "";
   const schoolPhone = school?.phone ?? "";
   const schoolEmail = school?.email ?? "";
@@ -823,11 +824,12 @@ function exportExcel(rows: any[], tab: "pending" | "validated" | "late") {
 }
 
 async function exportPdf(rows: any[], tab: "pending" | "validated" | "late", school: any, lateStudents: any[]) {
+  if (!school) { toast.error("Établissement introuvable : export impossible sans l'identité de l'école."); return; }
   const signedLogo = await signIfPath(school?.logo_url);
   const w = window.open("", "_blank", "width=1000,height=800");
   if (!w) return;
   const title = tab === "late" ? "Liste des retards de paiement" : tab === "pending" ? "Paiements en attente" : "Registre des paiements validés";
-  const schoolName = school?.name ?? "MBGEduGuinée";
+  const schoolName = school?.name ?? "Établissement scolaire";
   const schoolAddress = school?.address ?? "";
   const logo = signedLogo || "";
   const today = new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" });

@@ -20,7 +20,7 @@ export function DocumentHeader({
         {logoUrl ? <img src={logoUrl} alt="Logo de l'établissement" /> : <div className="mbg-brand-fallback">MBG</div>}
       </div>
       <div className="mbg-school-meta">
-        <div className="mbg-school-name">{school?.name ?? "MBGEduGuinée"}</div>
+        <div className="mbg-school-name">{school?.name ?? "Établissement scolaire"}</div>
         <div>{[school?.address, school?.city].filter(Boolean).join(" · ") || ""}</div>
         <div>{[school?.phone, school?.email].filter(Boolean).join(" · ") || ""}</div>
       </div>

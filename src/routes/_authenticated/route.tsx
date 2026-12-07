@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
-import { RoleGuard } from "@/components/RoleGuard";
+import { RoleGuard, AccessGate } from "@/components/RoleGuard";
 import { AnnualContributionGuard } from "@/components/AnnualContributionGuard";
 import { OfferGuard } from "@/components/OfferGuard";
 
@@ -17,7 +17,9 @@ export const Route = createFileRoute("/_authenticated")({
       <RoleGuard />
       <AnnualContributionGuard />
       <OfferGuard />
-      <Outlet />
+      <AccessGate>
+        <Outlet />
+      </AccessGate>
     </AppShell>
   ),
 });

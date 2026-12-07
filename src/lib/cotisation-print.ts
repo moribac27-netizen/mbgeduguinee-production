@@ -54,7 +54,7 @@ footer { margin-top:8px; font-size:8px; color:#68716b; display:flex; justify-con
 </style></head><body>
 <header>
   ${meta.logoUrl ? `<img src="${esc(meta.logoUrl)}" alt="" />` : `<div></div>`}
-  <div><div class="school">${esc(meta.schoolName || "MBGEduGuinée")}</div>${meta.schoolAddress ? `<div class="addr">${esc(meta.schoolAddress)}</div>` : ""}${meta.schoolContact ? `<div class="addr">${esc(meta.schoolContact)}</div>` : ""}</div>
+  <div><div class="school">${esc(meta.schoolName || "Établissement scolaire")}</div>${meta.schoolAddress ? `<div class="addr">${esc(meta.schoolAddress)}</div>` : ""}${meta.schoolContact ? `<div class="addr">${esc(meta.schoolContact)}</div>` : ""}</div>
   <div style="text-align:right"><h1>Reçu de cotisation annuelle</h1><div class="addr">N° ${esc(d.receiptNumber)}</div></div>
 </header>
 <table>
@@ -70,7 +70,7 @@ footer { margin-top:8px; font-size:8px; color:#68716b; display:flex; justify-con
 <div class="status">${esc(d.status === "VALIDATED" ? "Paiement validé" : "Reçu enregistré")}</div>
 <div class="verify"><img src="${qrDataUrl}" alt="QR de vérification" /><div><strong>Vérification du document</strong><br/>Scannez ce QR Code pour vérifier le reçu.<br/>Référence : ${esc(d.receiptNumber)}</div></div>
 ${signatureBlockHtml(meta, "Le comptable")}
-<footer><span>${esc(meta.schoolName || "MBGEduGuinée")}${meta.schoolContact ? ` · ${esc(meta.schoolContact)}` : ""}</span><span>Document généré par MBGEduGuinée</span></footer>
+<footer><span>${esc(meta.schoolName || "Établissement scolaire")}${meta.schoolContact ? ` · ${esc(meta.schoolContact)}` : ""}</span><span>Document généré par MBGEduGuinée</span></footer>
 <script>window.onload = () => { window.print(); }<\/script>
 </body></html>`;
   qr.then((qrDataUrl) => { w.document.write(withPrintMode(html(qrDataUrl))); w.document.close(); }).catch(() => { w.document.write(withPrintMode(html(""))); w.document.close(); });
