@@ -1,4 +1,4 @@
-import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
+import { Link, useRouterState, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, Users, GraduationCap, BookOpen, ClipboardList,
@@ -25,6 +25,9 @@ import { SchoolIdentityHeader } from "@/components/SchoolIdentityHeader";
 import { ConakryClock } from "@/components/ConakryClock";
 import { syncPrintClass } from "@/lib/print-mode";
 import { SectionTabs } from "@/components/SectionTabs";
+import { ConnectivityBanner } from "@/components/ConnectivityBanner";
+import { useOnline } from "@/lib/connectivity";
+import { warmOfflineRoutes } from "@/lib/offline-warmup";
 import { GROUPED_PATHS, NAV_GROUPS, groupEntry } from "@/lib/nav-groups";
 
 
@@ -101,6 +104,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const { roles } = useRoles();
   const { isSuperAdmin } = useSuperAdmin();
+  const router = useRouter();
+  const online = useOnline();
+  // Prépare l'ouverture hors ligne des écrans de saisie (une fois par jour, en ligne seulement).
+  useEffect(() => {
+    if (!online || roles.length === 0) return;
+    const run = () => void warmOfflineRoutes((to) => router.preloadRoute({ to } as any), (to) => canAccess(to, roles, isSuperAdmin));
+    const w = window as any;
+    if (typeof w.requestIdleCallback === "function") { const id = w.requestIdleCallback(run, { timeout: 8000 }); return () => w.cancelIdleCallback?.(id); }
+    const t = setTimeout(run, 4000);
+    return () => clearTimeout(t);
+  }, [online, roles, isSuperAdmin, router]);
   const { school } = useSchool();
   const { info: planInfo, loading: planLoading } = usePerStudentPlan();
   const { flat: myFlat } = useMyFlatOffer();
@@ -205,6 +219,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ConakryClock />
           <NotificationsBell />
         </header>
+        <ConnectivityBanner />
         <main key={pathname} className="flex-1 p-4 lg:p-8 max-w-[1400px] w-full mx-auto page-fade-in">
           {(user as any)?.app_metadata?.must_change_password === true && pathname !== "/mon-compte" && (
             <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">

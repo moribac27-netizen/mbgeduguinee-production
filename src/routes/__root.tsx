@@ -129,7 +129,10 @@ function RootComponent() {
 
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
-    if (window.location.hostname === "localhost") return;
+    // Pas de service worker en développement ni dans les aperçus Lovable (iframe d'édition).
+    const host = window.location.hostname;
+    const isPreview = ["lovableproject.com", "lovableproject-dev.com", "lovable.app", "gpt-eng.com", "gptengineer.run"].some((z) => host === z || host.endsWith("." + z));
+    if (host === "localhost" || isPreview) return;
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
 
