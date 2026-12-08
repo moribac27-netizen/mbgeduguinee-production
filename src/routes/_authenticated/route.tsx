@@ -4,11 +4,13 @@ import { AppShell } from "@/components/AppShell";
 import { RoleGuard, AccessGate } from "@/components/RoleGuard";
 import { AnnualContributionGuard } from "@/components/AnnualContributionGuard";
 import { OfferGuard } from "@/components/OfferGuard";
+import { OfflineCacheManager } from "@/components/OfflineCacheManager";
+import { hydrateQueryClient } from "@/lib/offline-persist";
 import { canOpenOffline, isConnectivityAuthError, markOnlineValidated, readLastOnlineValidation, readStoredUser } from "@/lib/offline-session";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ context }) => {
     const { data, error } = await supabase.auth.getUser();
     if (data.user) {
       markOnlineValidated(localStorage);
@@ -18,13 +20,18 @@ export const Route = createFileRoute("/_authenticated")({
     // après la dernière validation en ligne. Une session réellement invalide (erreur 401…) renvoie toujours à la connexion.
     if (isConnectivityAuthError(error)) {
       const stored = readStoredUser(localStorage);
-      if (stored && canOpenOffline(readLastOnlineValidation(localStorage))) return { user: stored as any };
+      if (stored && canOpenOffline(readLastOnlineValidation(localStorage))) {
+        // Données déjà vues sur cet appareil : disponibles dès l'affichage de la première page.
+        await hydrateQueryClient((context as any).queryClient, stored.id);
+        return { user: stored as any };
+      }
     }
     throw redirect({ to: "/auth" });
   },
   component: () => (
     <AppShell>
       <RoleGuard />
+      <OfflineCacheManager />
       <AnnualContributionGuard />
       <OfferGuard />
       <AccessGate>
