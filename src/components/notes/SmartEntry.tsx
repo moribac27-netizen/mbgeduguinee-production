@@ -93,7 +93,7 @@ export function SmartEntry() {
   );
   const lockedCount = allStudents.length - eligible.length;
   const eligibleIds = useMemo(() => eligible.map((s) => s.id), [eligible]);
-  const gradesQ = useEntryGrades(classId, eligibleIds, period, academicYear);
+  const gradesQ = useEntryGrades(classId, eligibleIds, period, academicYear, evalType);
   const grades: any[] = gradesQ.data ?? EMPTY;
 
   const subjectsInScope = useMemo(
@@ -219,9 +219,12 @@ export function SmartEntry() {
       const res = await save(plan.ops, saveCtx);
       if (res.ok) {
         const n = res.inserted + res.updated;
+        const q = res.queued ?? 0;
         const emptyKeys = [...drafts].filter(([, v]) => parseScoreInput(v, maxScore).kind === "empty").map(([k]) => k);
         dropDrafts([...plan.ops.map((o) => markKey(o.studentId, o.subjectId)), ...emptyKeys]);
-        toast.success(n > 0 ? `✅ ${n} note${n > 1 ? "s" : ""} enregistrée${n > 1 ? "s" : ""}.` : "Aucune modification à enregistrer.");
+        if (q > 0) toast.success(`📱 ${q} note${q > 1 ? "s" : ""} gardée${q > 1 ? "s" : ""} sur cet appareil : envoi automatique dès le retour du réseau.`);
+        if (n > 0) toast.success(`✅ ${n} note${n > 1 ? "s" : ""} enregistrée${n > 1 ? "s" : ""}.`);
+        else if (q === 0) toast.success("Aucune modification à enregistrer.");
         retryPlan.current = null;
         plan.then?.();
       } else if (res.kind === "conflict") {

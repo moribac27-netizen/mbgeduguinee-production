@@ -15,6 +15,10 @@ import { Badge } from "@/components/ui/badge";
 import { Printer, Check, X, Clock, FileCheck2 } from "lucide-react";
 import { toast } from "sonner";
 import { useScopedClassOptions } from "@/hooks/useOptions";
+import { useAuth } from "@/hooks/useAuth";
+import { isOnline } from "@/lib/connectivity";
+import { enqueue, newId, useOutbox } from "@/lib/outbox";
+import { overlayAttendance } from "@/lib/outbox-logic";
 
 export const Route = createFileRoute("/_authenticated/presences")({
   head: () => ({ meta: [{ title: "Présences — MBGEduGuinée" }] }),
@@ -70,7 +74,10 @@ function AttendancePage() {
     queryFn: () => fetchAll((from, to) => supabase.from("teacher_attendance").select("*").eq("date", date).order("id").range(from, to)),
   });
 
-  const sByStudent = new Map((sAtt as any[]).map((a) => [a.student_id, a]));
+  const { user } = useAuth();
+  const pendingItems = useOutbox(user?.id);
+  const sAttShown = useMemo(() => overlayAttendance(sAtt as any[], pendingItems, { classId: activeClassId, date }), [sAtt, pendingItems, activeClassId, date]);
+  const sByStudent = new Map(sAttShown.map((a) => [a.student_id, a]));
   const tByTeacher = new Map((tAtt as any[]).map((a) => [a.teacher_id, a]));
 
   async function markStudent(studentId: string, status: Status) {
@@ -79,10 +86,27 @@ function AttendancePage() {
       student_id: studentId, class_id: activeClassId, date, status,
       justified: status === "justifie",
     };
-    const { error } = existing
-      ? await supabase.from("student_attendance").update(payload).eq("id", existing.id)
-      : await supabase.from("student_attendance").insert(payload);
-    if (error) return toast.error(error.message);
+    // Gardée sur l'appareil puis envoyée automatiquement : sans réseau, ou si la connexion casse pendant l'envoi.
+    const keepLocally = async () => {
+      if (!user?.id) return false;
+      const cls = (classes as any[]).find((c) => c.id === activeClassId);
+      await enqueue(user.id, [{
+        id: newId(), kind: "student_attendance", createdAt: Date.now(), status: "pending",
+        label: `Présence ${cls?.name ?? ""} · ${date}`.replace(/\s+/g, " ").trim(),
+        payload: { ...payload, client_updated_at: new Date().toISOString() },
+      }]);
+      toast.success("📱 Présence gardée sur cet appareil : envoi automatique dès le retour du réseau.");
+      return true;
+    };
+    if (!isOnline() && (await keepLocally())) return;
+    const { error } = existing && !(existing as any)._pending
+      ? await supabase.from("student_attendance").update({ ...payload, client_updated_at: new Date().toISOString() }).eq("id", existing.id)
+      : await supabase.from("student_attendance").insert({ ...payload, client_updated_at: new Date().toISOString() });
+    if (error) {
+      const m = String(error.message ?? "").toLowerCase();
+      if (!(error as any).code && (m.includes("fetch") || m.includes("network")) && (await keepLocally())) return;
+      return toast.error(error.message);
+    }
     qc.invalidateQueries({ queryKey: ["s-att"] });
   }
 
@@ -202,7 +226,7 @@ function AttendancePage() {
                         <Button size="sm" variant={st === "present" ? "default" : "outline"} onClick={() => markStudent(s.id, "present")}><Check className="size-3.5" /></Button>
                         <Button size="sm" variant={st === "absent" ? "default" : "outline"} onClick={() => markStudent(s.id, "absent")}><X className="size-3.5" /></Button>
                         <Button size="sm" variant={st === "retard" ? "default" : "outline"} onClick={() => markStudent(s.id, "retard")}><Clock className="size-3.5" /></Button>
-                        {a && (
+                        {a && !(a as any)._pending && (
                           <Button size="sm" variant="outline" onClick={() => { setJustifyFor({ kind: "student", row: a }); setJustifyText(a.justification ?? ""); }}>
                             <FileCheck2 className="size-3.5" />
                           </Button>
