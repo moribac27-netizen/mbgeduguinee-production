@@ -10,6 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuth, useRoles, primaryRole } from "@/hooks/useAuth";
+import { isOnline } from "@/lib/connectivity";
+import { loadOutbox, processOutbox } from "@/lib/outbox";
 import { useMyFlatOffer } from "@/hooks/useMyFlatOffer";
 import { FlatOfferBanner } from "@/components/FlatOfferBanner";
 import { SuspensionGate } from "@/components/SuspensionGate";
@@ -139,6 +141,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const homePath = homeForRoles(roles, isSuperAdmin);
 
   async function handleSignOut() {
+    // Saisies hors ligne non envoyées : on tente l'envoi, puis on prévient avant de quitter (rien n'est supprimé).
+    if (user?.id) {
+      try {
+        let left = (await loadOutbox(user.id)).length;
+        if (left > 0 && isOnline()) { await processOutbox(user.id); left = (await loadOutbox(user.id)).length; }
+        if (left > 0 && !window.confirm(`Il reste ${left} saisie${left > 1 ? "s" : ""} non envoyée${left > 1 ? "s" : ""} sur cet appareil.\n\nElles sont conservées et seront envoyées à votre prochaine connexion avec ce même compte, sur cet appareil.\n\nSe déconnecter quand même ?`)) return;
+      } catch { /* stockage local indisponible : on laisse la déconnexion se faire */ }
+    }
     await logLogout();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });

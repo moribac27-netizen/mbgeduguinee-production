@@ -6,6 +6,7 @@ import { AnnualContributionGuard } from "@/components/AnnualContributionGuard";
 import { OfferGuard } from "@/components/OfferGuard";
 import { OfflineCacheManager } from "@/components/OfflineCacheManager";
 import { OutboxManager } from "@/components/OutboxManager";
+import { OfflineSessionWatcher } from "@/components/OfflineSessionWatcher";
 import { hydrateQueryClient } from "@/lib/offline-persist";
 import { canOpenOffline, isConnectivityAuthError, markOnlineValidated, readLastOnlineValidation, readStoredUser } from "@/lib/offline-session";
 
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/_authenticated")({
       <RoleGuard />
       <OfflineCacheManager />
       <OutboxManager />
+      <OfflineSessionWatcher />
       <AnnualContributionGuard />
       <OfferGuard />
       <AccessGate>
