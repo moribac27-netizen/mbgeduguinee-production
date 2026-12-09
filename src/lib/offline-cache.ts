@@ -60,3 +60,11 @@ export function entriesToEvict(all: Array<Pick<CachedQuery, "hash" | "updatedAt"
   if (all.length <= max) return [];
   return [...all].sort((a, b) => a.updatedAt - b.updatedAt).slice(0, all.length - max).map((e) => e.hash);
 }
+
+/** Faut-il remplacer la valeur en mémoire par la copie conservée ? Oui si rien (ou un « vide » par défaut dû à la coupure) ; jamais si des données réelles sont déjà là. */
+export function shouldRestore(current: unknown, persisted: unknown): boolean {
+  if (persisted === undefined) return false;
+  if (current === undefined) return true;
+  if (current === null) return persisted !== null;
+  return Array.isArray(current) && current.length === 0 && Array.isArray(persisted) && persisted.length > 0;
+}

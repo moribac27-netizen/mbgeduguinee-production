@@ -42,7 +42,7 @@ const EMPTY: PerStudentPlanInfo = {
 
 /** Source unique côté frontend pour l'état financier de l'établissement. */
 export function usePerStudentPlan() {
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isPending, error, refetch } = useQuery({
     queryKey: ["annual-contribution-access"],
     staleTime: 15_000,
     // Les conditions de l'offre (prix, commission, droits) peuvent changer : relecture automatique.
@@ -124,7 +124,9 @@ export function usePerStudentPlan() {
   });
 
   // Pendant le chargement, ne pas afficher « Non payée » à un établissement qui serait sous forfait.
-  return { info: data ?? (isLoading ? { ...EMPTY, isPerStudent: false } : EMPTY), loading: isLoading, error, refetch };
+  // `isPending` (et non `isLoading`) : sans réseau, la requête est mise en pause et n'est ni « en chargement » ni en erreur.
+  // Elle ne doit pas être lue comme « accès restreint » (ce qui redirigerait Notes/Bulletins vers la régularisation).
+  return { info: data ?? (isPending ? { ...EMPTY, isPerStudent: false } : EMPTY), loading: isPending, error, refetch };
 }
 
 export function usePaidStudentIds(schoolId: string | null, academicYear: string, enabled = true) {

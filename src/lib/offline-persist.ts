@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { entriesToEvict, isCacheableKey, isEntryFresh, makeEntry, type CachedQuery } from "./offline-cache";
+import { entriesToEvict, isCacheableKey, isEntryFresh, makeEntry, shouldRestore, type CachedQuery } from "./offline-cache";
 import { deleteEntries, getAllEntries, putEntries, wipeOfflineDbs } from "./offline-db";
+import { isOnline } from "./connectivity";
 import { LAST_ONLINE_AUTH_KEY } from "./offline-session";
 
 /** Réaffiche les données mises en cache (sans écraser ce qui est déjà en mémoire). Retourne le nombre de requêtes restaurées. */
@@ -10,7 +11,8 @@ export async function hydrateQueryClient(qc: QueryClient, userId: string, now = 
     const entries = await getAllEntries(userId);
     for (const e of entries) {
       if (!isCacheableKey(e.key) || !isEntryFresh(e.updatedAt, now)) continue;
-      if (qc.getQueryData(e.key as unknown[]) !== undefined) continue;
+      // Une lecture qui a « réussi » à vide à cause de la coupure ne doit pas masquer les données conservées.
+      if (!shouldRestore(qc.getQueryData(e.key as unknown[]), e.data)) continue;
       qc.setQueryData(e.key as unknown[], e.data, { updatedAt: e.updatedAt });
       restored++;
     }
@@ -47,6 +49,8 @@ export function startPersisting(qc: QueryClient, userId: string): () => void {
 
   const unsub = qc.getQueryCache().subscribe((event) => {
     if (event.type !== "updated" || event.action.type !== "success") return;
+    // Hors connexion, un résultat n'est pas une donnée fiable (ex. liste vide par défaut) : on ne remplace jamais la copie conservée.
+    if (!isOnline()) return;
     const entry = makeEntry(event.query.queryKey, event.query.state.data);
     if (!entry) return;
     pending.set(entry.hash, entry);

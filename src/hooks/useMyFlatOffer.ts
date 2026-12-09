@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { isConnectivityAuthError } from "@/lib/offline-session";
 
 export interface MyFlatOffer {
   offer_code: string;
@@ -64,6 +65,8 @@ export function useMyFlatOffer() {
     retry: false,
     queryFn: async (): Promise<MyFlatOffer | null> => {
       const { data, error } = await (supabase as any).rpc("my_flat_offer_status");
+      // Coupure réseau : on garde le dernier forfait connu (erreur), on ne le remplace jamais par « aucun forfait ».
+      if (error && isConnectivityAuthError(error)) throw error;
       if (error) return null;
       return (data ?? null) as MyFlatOffer | null;
     },
