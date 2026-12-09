@@ -1,4 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { resolveUserHome } from "@/lib/auth-redirect";
+import { offlineHomePath, resolveEntry } from "@/lib/offline-entry";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Accordion,
