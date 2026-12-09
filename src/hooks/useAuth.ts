@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { onConnectivityChange } from "@/lib/connectivity";
-import { canOpenOffline, isConnectivityAuthError, readLastOnlineValidation, readStoredUser } from "@/lib/offline-session";
+import { canOpenOffline, isConnectivityAuthError, withTimeout, readLastOnlineValidation, readStoredUser } from "@/lib/offline-session";
 
 /**
  * Session mémorisée utilisable sans réseau. Si Supabase ne renvoie pas de session alors qu'une session complète est encore
@@ -107,7 +107,7 @@ export function useRoles() {
     // Relecture silencieuse au retour du réseau : pas d'écran de chargement qui démonterait la page en cours de saisie.
     if (loadedFor.current !== user.id) setLoading(true);
     setError(null);
-    supabase.from("user_roles").select("role").eq("user_id", user.id).then(({ data, error: queryError }) => {
+    withTimeout(supabase.from("user_roles").select("role").eq("user_id", user.id)).then(({ data, error: queryError }) => {
       if (queryError) {
         // Relecture silencieuse échouée : on garde les droits déjà connus (jamais de « compte sans rôle » sur un simple échec).
         if (loadedFor.current === user.id) { setLoading(false); return; }

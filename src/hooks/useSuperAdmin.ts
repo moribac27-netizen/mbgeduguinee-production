@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, readCachedAuthz, writeCachedAuthz } from "./useAuth";
 import { onConnectivityChange } from "@/lib/connectivity";
-import { isConnectivityAuthError } from "@/lib/offline-session";
+import { isConnectivityAuthError, withTimeout } from "@/lib/offline-session";
 
 export function useSuperAdmin() {
   const { user, loading: authLoading } = useAuth();
@@ -16,7 +16,7 @@ export function useSuperAdmin() {
     if (authLoading) { setLoading(true); return; }
     if (!user) { setIsSuperAdmin(false); setLoading(false); setError(null); return; }
     if (loadedFor.current !== user.id) setLoading(true);
-    supabase.from("super_admins").select("user_id").eq("user_id", user.id).maybeSingle().then(({ data, error: err }) => {
+    withTimeout(supabase.from("super_admins").select("user_id").eq("user_id", user.id).maybeSingle()).then(({ data, error: err }) => {
       if (err) {
         if (loadedFor.current === user.id) { setLoading(false); return; }
         // Panne réseau : dernier statut connu (7 jours au plus) ; sinon l'erreur est conservée.

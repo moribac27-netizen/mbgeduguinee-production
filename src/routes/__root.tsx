@@ -60,7 +60,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
           Cette page ne s'est pas chargée
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Un problème est survenu de notre côté. Vous pouvez réessayer, actualiser la page ou revenir à l'accueil.
+          {typeof navigator !== "undefined" && navigator.onLine === false
+            ? "Vous êtes hors connexion et cette page n'a pas encore été ouverte avec Internet sur cet appareil. Ouvrez-la une première fois en ligne pour pouvoir l'utiliser ensuite sans réseau."
+            : "Un problème est survenu de notre côté. Vous pouvez réessayer, actualiser la page ou revenir à l'accueil."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button

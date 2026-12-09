@@ -53,5 +53,16 @@ export function isConnectivityAuthError(error: any): boolean {
   if (!error) return false;
   const name = String(error.name ?? "");
   const msg = String(error.message ?? "").toLowerCase();
-  return name === "AuthRetryableFetchError" || error.status === 0 || msg.includes("failed to fetch") || msg.includes("network") || msg.includes("load failed");
+  return (
+    name === "AuthRetryableFetchError" || name === "AbortError" || error.status === 0 ||
+    msg.includes("failed to fetch") || msg.includes("fetch failed") || msg.includes("network") || msg.includes("load failed") ||
+    msg.includes("timeout") || msg.includes("timed out") || msg.includes("abort")
+  );
+}
+
+/** Limite l'attente d'une requête : sur un Wi‑Fi sans Internet une requête peut rester bloquée très longtemps. */
+export async function withTimeout<T extends { error?: any }>(p: PromiseLike<T>, ms = 7000): Promise<T> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<T>((resolve) => { t = setTimeout(() => resolve({ data: null, error: { name: "AbortError", message: "Failed to fetch (délai dépassé)" } } as unknown as T), ms); });
+  try { return await Promise.race([Promise.resolve(p), timeout]); } finally { if (t) clearTimeout(t); }
 }

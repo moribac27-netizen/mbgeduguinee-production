@@ -6,7 +6,7 @@ const PAGES_EVERY_MS = 12 * 60 * 60 * 1000;
 /** Fichiers du build (/assets/…) réellement utilisés par la page ouverte : ils doivent être disponibles sans réseau. */
 export function collectAssetUrls(): string[] {
   const out = new Set<string>();
-  const add = (u?: string | null) => { if (!u) return; try { const x = new URL(u, location.href); if (x.origin === location.origin && x.pathname.startsWith("/assets/")) out.add(x.href); } catch { /* ignore */ } };
+  const add = (u?: string | null) => { if (!u) return; try { const x = new URL(u, location.href); if (x.origin === location.origin && !x.pathname.startsWith("/api/") && !x.pathname.startsWith("/_serverFn") && /\.(js|mjs|css|woff2?|ttf|png|jpe?g|svg|webp|ico)$/i.test(x.pathname)) out.add(x.href); } catch { /* ignore */ } };
   document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"],link[rel="modulepreload"],link[rel="preload"]').forEach((l) => add(l.href));
   document.querySelectorAll<HTMLScriptElement>("script[src]").forEach((s) => add(s.src));
   try { performance.getEntriesByType("resource").forEach((e) => add(e.name)); } catch { /* ignore */ }
