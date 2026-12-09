@@ -19,10 +19,10 @@ export const CACHEABLE_KEYS: ReadonlySet<string> = new Set([
   "grades", "entry-students", "entry-grades", "grade-marks", "grade-validations",
   "bd-class", "bd-students", "bd-subjects", "bd-grades",
   // présences
-  "s-att", "s-att-month", "students-of-class",
+  "s-att", "s-att-month", "students-of-class", "t-att", "t-att-month", "students-class",
   // portails élève / parent (consultation)
   "me-student", "parent-children", "parent-grades", "parent-attendance", "parent-schedule", "parent-announcements",
-  "eleve-attendance", "eleve-schedule", "eleve-announcements",
+  "eleve-attendance", "eleve-schedule", "eleve-announcements", "eleve-grades", "opt-subjects-own",
 ]);
 
 /** Clés explicitement interdites (défense en profondeur si quelqu'un étend la liste blanche par erreur). */
