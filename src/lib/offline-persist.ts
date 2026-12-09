@@ -37,6 +37,14 @@ export function startPersisting(qc: QueryClient, userId: string): () => void {
     } catch { /* quota ou navigation privée : on continue sans cache */ }
   };
 
+  // Lectures réussies AVANT le démarrage de l'enregistrement (ex. école chargée dès l'ouverture) : on les garde aussi.
+  for (const q of qc.getQueryCache().getAll()) {
+    if (q.state.status !== "success") continue;
+    const entry = makeEntry(q.queryKey, q.state.data, q.state.dataUpdatedAt || Date.now());
+    if (entry) pending.set(entry.hash, entry);
+  }
+  if (pending.size) timer = setTimeout(() => void flush(), 1500);
+
   const unsub = qc.getQueryCache().subscribe((event) => {
     if (event.type !== "updated" || event.action.type !== "success") return;
     const entry = makeEntry(event.query.queryKey, event.query.state.data);

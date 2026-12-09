@@ -64,3 +64,17 @@ describe("préchauffage hors ligne", () => {
     expect(shouldWarm(n - 90_000_000, n)).toBe(true);
   });
 });
+
+describe("isConnectivityAuthError (variantes navigateurs)", () => {
+  it("reconnaît les coupures et délais dépassés", () => {
+    for (const m of ["TypeError: Failed to fetch", "NetworkError when attempting to fetch resource.", "Load failed", "fetch failed", "The operation timed out", "signal is aborted without reason"]) {
+      expect(isConnectivityAuthError({ message: m })).toBe(true);
+    }
+    expect(isConnectivityAuthError({ name: "AbortError", message: "x" })).toBe(true);
+  });
+  it("ne confond pas avec une vraie erreur d'accès", () => {
+    expect(isConnectivityAuthError({ status: 401, message: "invalid JWT" })).toBe(false);
+    expect(isConnectivityAuthError({ code: "42501", message: "permission denied for table" })).toBe(false);
+    expect(isConnectivityAuthError(null)).toBe(false);
+  });
+});

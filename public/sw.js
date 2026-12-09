@@ -50,7 +50,7 @@ async function cacheUrls(assets, pages) {
     for (const raw of assets) {
       try {
         const u = new URL(raw, self.location.origin);
-        if (u.origin !== self.location.origin || !u.pathname.startsWith("/assets/")) continue;
+        if (u.origin !== self.location.origin || u.pathname.startsWith("/api/") || u.pathname.startsWith("/_serverFn")) continue;
         if (await ac.match(u.href)) continue;
         const res = await fetch(u.href);
         if (isCacheableResponse(res)) await ac.put(u.href, res);
@@ -134,6 +134,26 @@ self.addEventListener("fetch", (event) => {
             (await appShellFallback()) ||
             (await caches.match("/offline.html"));
           return cached || new Response("Hors connexion", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+        }
+      })(),
+    );
+    return;
+  }
+
+  // 2 bis) Autres fichiers statiques de l'application (scripts, styles, polices, images) : le réseau d'abord,
+  // puis la copie conservée si le réseau est coupé.
+  if (["script", "style", "font", "image", "worker"].includes(req.destination) && !/^\/(icons|images)\//.test(url.pathname)) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(ASSET_CACHE);
+        try {
+          const res = await fetch(req);
+          if (isCacheableResponse(res)) cache.put(req, res.clone());
+          return res;
+        } catch (e) {
+          const hit = await cache.match(req, { ignoreVary: true });
+          if (hit) return hit;
+          throw e;
         }
       })(),
     );
