@@ -40,6 +40,7 @@ import {
 } from "recharts";
 
 import { NurseryDashboard } from "@/components/NurseryDashboard";
+import { useOnline } from "@/lib/connectivity";
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
@@ -85,6 +86,7 @@ function Dashboard() {
   const showFinance = roles.some((r) => ["admin", "directeur", "comptable"].includes(r));
   const showPedago = roles.some((r) => ["admin", "directeur", "enseignant"].includes(r));
 
+  const online = useOnline();
   const { data: stats, isLoading } = useQuery({
     queryKey: ["dashboard-smart", showFinance],
     staleTime: 60_000,
@@ -232,6 +234,14 @@ function Dashboard() {
           {roleLabel} · Vue intelligente de votre établissement.
         </p>
       </div>
+
+      {!online && (
+        <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <b>Mode hors connexion.</b> Les statistiques et les chiffres financiers ne sont disponibles qu'en ligne.
+          Vous pouvez continuer à travailler depuis le menu : <b>Présences</b>, <b>Notes</b>, <b>Élèves</b>, <b>Classes</b>, <b>Emploi du temps</b>.
+          Vos saisies seront envoyées automatiquement au retour de la connexion.
+        </div>
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
         {commonCards.map((c) => {

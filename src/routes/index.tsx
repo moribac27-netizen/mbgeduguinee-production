@@ -48,6 +48,18 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
+  // Sans réseau, ou application installée : un utilisateur déjà connecté arrive dans son espace, pas sur la page publique.
+  beforeLoad: async () => {
+    if (typeof window === "undefined") return;
+    const standalone = window.matchMedia?.("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+    if (!standalone && navigator.onLine !== false) return;
+    const entry = await resolveEntry(() => supabase.auth.getUser(), localStorage);
+    if (entry.kind === "online" && standalone) throw redirect({ to: (await resolveUserHome()) as any });
+    if (entry.kind === "offline") {
+      const home = offlineHomePath(entry.user.id, localStorage);
+      if (home) throw redirect({ to: home as any });
+    }
+  },
   head: () => ({
     meta: [
       { title: "MBGEduGuinée — Gestion scolaire numérique" },

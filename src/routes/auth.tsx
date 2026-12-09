@@ -16,6 +16,7 @@ import { School, AlertCircle, CheckCircle2, HelpCircle } from "lucide-react";
 import { toast } from "sonner";
 import { logLogin } from "@/lib/audit";
 import { loadUserContext, resolveUserHome } from "@/lib/auth-redirect";
+import { offlineHomePath, resolveEntry } from "@/lib/offline-entry";
 import { usePublicOffers } from "@/hooks/usePublicOffers";
 import { useSignupOffersState } from "@/hooks/useSignupOffers";
 import { familyFeeText } from "@/lib/public-offers";
@@ -53,8 +54,14 @@ function readAuthContext(): { space: AuthSpace | null; mode: AuthMode } {
 export const Route = createFileRoute("/auth")({
   ssr: false,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (data.user) throw redirect({ to: await resolveUserHome() });
+    if (typeof window === "undefined") return;
+    const entry = await resolveEntry(() => supabase.auth.getUser(), localStorage);
+    if (entry.kind === "online") throw redirect({ to: await resolveUserHome() });
+    if (entry.kind === "offline") {
+      // Sans réseau, la connexion est impossible : on ouvre directement l'espace de l'utilisateur déjà connecté.
+      const home = offlineHomePath(entry.user.id, localStorage);
+      if (home) throw redirect({ to: home as any });
+    }
   },
   head: () => ({ meta: [{ title: "Connexion — MBGEduGuinée" }] }),
   component: AuthPageWithInstallGate,
