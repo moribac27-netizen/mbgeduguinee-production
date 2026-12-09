@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ENTRY_BYTES, entriesToEvict, isCacheableKey, isEntryFresh, makeEntry } from "./offline-cache";
+import { MAX_ENTRY_BYTES, entriesToEvict, isCacheableKey, isEntryFresh, makeEntry, shouldRestore } from "./offline-cache";
 
 describe("offline-cache", () => {
   it("accepte les lectures scolaires autorisées", () => {
@@ -30,5 +30,13 @@ describe("offline-cache", () => {
     const all = [1, 2, 3, 4].map((n) => ({ hash: `h${n}`, updatedAt: n }));
     expect(entriesToEvict(all, 2).sort()).toEqual(["h1", "h2"]);
     expect(entriesToEvict(all, 10)).toEqual([]);
+  });
+  it("restaure sans écraser des données réelles", () => {
+    expect(shouldRestore(undefined, [1])).toBe(true);
+    expect(shouldRestore([], [1])).toBe(true); // « vide » dû à la coupure
+    expect(shouldRestore(null, { a: 1 })).toBe(true);
+    expect(shouldRestore([2], [1])).toBe(false); // données déjà présentes : intactes
+    expect(shouldRestore([], [])).toBe(false);
+    expect(shouldRestore(undefined, undefined)).toBe(false);
   });
 });
