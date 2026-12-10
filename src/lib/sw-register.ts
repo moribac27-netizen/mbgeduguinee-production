@@ -13,6 +13,18 @@ export function collectAssetUrls(): string[] {
   return [...out];
 }
 
+/** Demande au service worker de conserver les fichiers utilisés par la page et (toutes les 12 h, ou si `force`) les pages principales. */
+export function sendCacheUrls(force: boolean, active?: ServiceWorker | null) {
+  const target = navigator.serviceWorker?.controller ?? active;
+  if (!target) return;
+  let last = 0;
+  try { last = Number(localStorage.getItem(PAGES_KEY)) || 0; } catch { /* ignore */ }
+  const refreshPages = force || Date.now() - last > PAGES_EVERY_MS || Date.now() < last;
+  const pages = refreshPages ? ["/", "/auth", "/dashboard", ...WARMUP_ROUTES] : [];
+  target.postMessage({ type: "CACHE_URLS", assets: collectAssetUrls(), pages: [location.pathname, ...pages] });
+  if (refreshPages) { try { localStorage.setItem(PAGES_KEY, String(Date.now())); } catch { /* ignore */ } }
+}
+
 /** Enregistre le service worker puis lui demande de conserver les fichiers de la page et les pages principales. */
 export async function registerServiceWorker() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
@@ -22,16 +34,7 @@ export async function registerServiceWorker() {
   try {
     await navigator.serviceWorker.register("/sw.js");
     const reg = await navigator.serviceWorker.ready;
-    const send = () => {
-      const target = reg.active ?? navigator.serviceWorker.controller;
-      if (!target) return;
-      let last = 0;
-      try { last = Number(localStorage.getItem(PAGES_KEY)) || 0; } catch { /* ignore */ }
-      const refreshPages = Date.now() - last > PAGES_EVERY_MS || Date.now() < last;
-      const pages = refreshPages ? ["/", "/auth", "/dashboard", ...WARMUP_ROUTES] : [];
-      target.postMessage({ type: "CACHE_URLS", assets: collectAssetUrls(), pages: [location.pathname, ...pages] });
-      if (refreshPages) { try { localStorage.setItem(PAGES_KEY, String(Date.now())); } catch { /* ignore */ } }
-    };
+    const send = () => sendCacheUrls(false, reg.active);
     if (document.readyState === "complete") setTimeout(send, 1500);
     else window.addEventListener("load", () => setTimeout(send, 1500), { once: true });
   } catch { /* service worker indisponible : l'application reste utilisable en ligne */ }

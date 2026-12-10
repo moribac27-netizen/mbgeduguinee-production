@@ -10,7 +10,7 @@
  *
  * Mise à jour : incrémenter VERSION à chaque changement de stratégie. Les anciens caches sont supprimés.
  */
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL_CACHE = `mbg-shell-${VERSION}`; // icônes, manifeste, page hors ligne
 const ASSET_CACHE = `mbg-assets-${VERSION}`; // /assets/* (fichiers à empreinte : immuables)
 const PAGE_CACHE = `mbg-pages-${VERSION}`; // pages déjà visitées en ligne (HTML)

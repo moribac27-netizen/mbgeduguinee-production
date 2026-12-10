@@ -28,6 +28,7 @@ import { ConakryClock } from "@/components/ConakryClock";
 import { syncPrintClass } from "@/lib/print-mode";
 import { SectionTabs } from "@/components/SectionTabs";
 import { ConnectivityBanner } from "@/components/ConnectivityBanner";
+import { OfflineReadinessButton } from "@/components/OfflineReadinessDialog";
 import { useOnline } from "@/lib/connectivity";
 import { warmOfflineRoutes } from "@/lib/offline-warmup";
 import { GROUPED_PATHS, NAV_GROUPS, groupEntry } from "@/lib/nav-groups";
@@ -227,6 +228,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             Année scolaire <span className="font-medium text-foreground">{school?.academic_year ?? "—"}</span>
           </div>
           <ConakryClock />
+          {!isSuperAdmin && <OfflineReadinessButton />}
           <NotificationsBell />
         </header>
         <ConnectivityBanner />
