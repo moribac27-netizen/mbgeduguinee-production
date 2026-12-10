@@ -13,6 +13,9 @@ export interface MyFlatOffer {
   /** null = illimité */
   max_students: number | null;
   expired?: boolean;
+  /** Accès gratuit accordé par la plateforme (aucun paiement réclamé). */
+  free_access?: boolean;
+  free_until?: string | null;
   students_count: number;
   over_tranche: boolean;
   valid_until: string;

@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useMyFlatOffer, MY_FLAT_OFFER_KEY, type MyFlatOffer, type PaymentMethod } from "@/hooks/useMyFlatOffer";
 import { usePublicOffers } from "@/hooks/usePublicOffers";
 import { formatDateFr } from "@/lib/flat-offers";
+import { freeAccessMessage } from "@/lib/free-access";
 import { formatPublicGNF } from "@/lib/public-offers";
 import { flatPaymentErrorMessage, monthsOfAcademicYear, PAYMENT_STATUS_LABEL, printFlatInvoice, printFlatReceipt } from "@/lib/flat-payments";
 import { useSchool } from "@/hooks/useSchool";
@@ -127,6 +128,15 @@ function MonForfaitPage() {
 
   if (loading) return <Loader2 className="size-5 animate-spin" />;
   if (!flat) return <FlatRenewal fallback={<p className="text-sm text-muted-foreground">Votre établissement n'est pas sous une offre établissement.</p>} />;
+  if (flat.free_access) {
+    return (
+      <Card><CardHeader><CardTitle>Accès gratuit</CardTitle></CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          <p>{freeAccessMessage(flat.free_until)}</p>
+          <p className="text-muted-foreground">Vous pouvez utiliser toute la plateforme sans payer. Vos données sont conservées. Si la gratuité prend fin, vous serez prévenu et les conditions de votre offre « {flat.offer_name} » s'appliqueront de nouveau.</p>
+        </CardContent></Card>
+    );
+  }
   if (flat.expired) return <ChoosePerStudentPlan flat={flat} />;
 
   const months = monthsOfAcademicYear(flat.academic_year);

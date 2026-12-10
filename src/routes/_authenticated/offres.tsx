@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { logActivity } from "@/lib/audit";
 import { PUBLIC_OFFERS_KEY } from "@/hooks/usePublicOffers";
 import { FlatOffersAdmin } from "@/components/FlatOffersAdmin";
+import { FreeAccessAdmin } from "@/components/FreeAccessAdmin";
 import { formatGNF } from "@/lib/orange-money";
 import {
   ALL_PAYER_ROLES, MODULE_LABELS, PAYMENT_STATUS_LABELS, aggregateFinance, isPendingStatus, paymentErrorMessage,
@@ -99,6 +100,7 @@ function OffresPage() {
           <TabsTrigger value="offres">Offres</TabsTrigger>
           <TabsTrigger value="forfaits">Offres établissement</TabsTrigger>
           <TabsTrigger value="ecoles">Établissements</TabsTrigger>
+          <TabsTrigger value="gratuit">Accès gratuit</TabsTrigger>
           <TabsTrigger value="commissions">Commissions</TabsTrigger>
           <TabsTrigger value="stats">Statistiques</TabsTrigger>
           <TabsTrigger value="historique">Historique</TabsTrigger>
@@ -108,6 +110,7 @@ function OffresPage() {
         <TabsContent value="offres" className="mt-4"><OffersEditor offers={(offers.rows as any[]).filter((o) => o.offer_type !== "per_school")} onDone={refreshAll} /></TabsContent>
         <TabsContent value="forfaits" className="mt-4"><FlatOffersAdmin /></TabsContent>
         <TabsContent value="ecoles" className="mt-4"><SchoolsTab schools={schools.rows as any[]} offers={offers.rows as any[]} offerById={offerById} payments={payments.rows as any[]} commissions={commissions.rows as any[]} onDone={refreshAll} /></TabsContent>
+        <TabsContent value="gratuit" className="mt-4"><FreeAccessAdmin /></TabsContent>
         <TabsContent value="commissions" className="mt-4"><CommissionsTab commissions={commissions.rows as any[]} payouts={payouts.rows as any[]} schoolName={schoolName} studentOf={studentOf} onDone={refreshAll} /></TabsContent>
         <TabsContent value="stats" className="mt-4"><StatsTab payments={payments.rows as any[]} commissions={commissions.rows as any[]} schoolName={schoolName} /></TabsContent>
         <TabsContent value="historique" className="mt-4"><HistoryTab rows={history.rows as any[]} schoolName={schoolName} /></TabsContent>
