@@ -26,6 +26,7 @@ export function FlatOfferBanner() {
       return (Array.isArray(data) ? data[0] : data) as { students_count: number; max_students: number | null; remaining: number | null; alert_level: string } | null;
     },
   });
+  if (flat?.free_access) return null; // école gratuite : aucun message de paiement ni de capacité
   if (!flat || !roles.some((r) => r === "admin" || r === "directeur" || r === "comptable")) return null;
   const msgs: string[] = [];
   if (flat.expired) {

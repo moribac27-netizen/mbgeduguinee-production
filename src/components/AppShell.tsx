@@ -29,6 +29,7 @@ import { syncPrintClass } from "@/lib/print-mode";
 import { SectionTabs } from "@/components/SectionTabs";
 import { ConnectivityBanner } from "@/components/ConnectivityBanner";
 import { OfflineReadinessButton } from "@/components/OfflineReadinessDialog";
+import { FreeAccessBanner } from "@/components/FreeAccessBanner";
 import { useOnline } from "@/lib/connectivity";
 import { warmOfflineRoutes } from "@/lib/offline-warmup";
 import { GROUPED_PATHS, NAV_GROUPS, groupEntry } from "@/lib/nav-groups";
@@ -123,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { flat: myFlat } = useMyFlatOffer();
   const role = primaryRole(roles);
   const BASE_NAV = role === "parent" ? PARENT_NAV : role === "eleve" ? STUDENT_NAV : role === "fondateur" ? FOUNDER_NAV : STAFF_NAV;
-  const pageAllowed = (to: string) => (to !== "/mon-forfait" || !!myFlat || (!planLoading && !planInfo.isPerStudent)) && (to !== "/cotisations" || !myFlat || !!myFlat.expired || isSuperAdmin) && !pathBlockedByOffer(to, planInfo.offer, isSuperAdmin);
+  const pageAllowed = (to: string) => (to !== "/mon-forfait" || !!myFlat || (!planLoading && !planInfo.isPerStudent && !planInfo.freeAccess)) && (to !== "/cotisations" || isSuperAdmin || (!planInfo.freeAccess && (!myFlat || !!myFlat.expired))) && !pathBlockedByOffer(to, planInfo.offer, isSuperAdmin);
   const GROUP_ICONS: Record<string, any> = { users: Users, book: BookOpen, id: IdCard, clipboard: ClipboardList, trophy: Trophy, calendar: CalendarDays, message: MessageSquare, chart: BarChart3, settings: Settings };
   // Menu du personnel de l'école : une entrée par groupe (placée à la position de sa première page), les autres pages sont atteintes par les onglets.
   const NAV: Array<{ to: any; label: string; icon: any }> = [];
@@ -240,6 +241,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
           <SchoolIdentityHeader />
           <FlatOfferBanner />
+          <FreeAccessBanner />
           {BASE_NAV === STAFF_NAV && <SectionTabs />}
           <SuspensionGate>{children}</SuspensionGate>
         </main>

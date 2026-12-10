@@ -10,6 +10,8 @@ export interface PerStudentPlanInfo {
   schoolId: string | null;
   /** Vrai seulement pour un établissement en cotisation par élève ; faux sous forfait par établissement (le forfait remplace la cotisation individuelle). */
   isPerStudent: boolean;
+  /** Accès gratuit accordé par la plateforme : aucune cotisation ni forfait à payer, tous les élèves déverrouillés. */
+  freeAccess: boolean;
   planName: string;
   unitPrice: number;
   schoolShare: number;
@@ -27,6 +29,7 @@ export interface PerStudentPlanInfo {
 const EMPTY: PerStudentPlanInfo = {
   schoolId: null,
   isPerStudent: true,
+  freeAccess: false,
   planName: "Cotisation annuelle par élève",
   unitPrice: PER_STUDENT_UNIT_PRICE_GNF,
   schoolShare: PER_STUDENT_SCHOOL_SHARE_GNF,
@@ -89,6 +92,7 @@ export function usePerStudentPlan() {
         .maybeSingle();
       if (flatError) throw flatError;
       const isFlat = !!flatSub;
+      const freeAccess = s.free_access === true;
 
       const unitPrice = Number(sub?.annual_price_per_student ?? s.unit_price ?? PER_STUDENT_UNIT_PRICE_GNF);
       const schoolShare = Number(sub?.school_commission_per_student ?? s.school_share ?? PER_STUDENT_SCHOOL_SHARE_GNF);
@@ -108,7 +112,9 @@ export function usePerStudentPlan() {
       return {
         schoolId,
         offer,
-        isPerStudent: !isFlat,
+        // Une école gratuite n'est ni « par élève » ni sous forfait à payer : plus aucun verrouillage de cotisation.
+        isPerStudent: !isFlat && !freeAccess,
+        freeAccess,
         planName: offer ? `Offre ${offer.name}` : "Cotisation annuelle par élève",
         unitPrice,
         schoolShare,
