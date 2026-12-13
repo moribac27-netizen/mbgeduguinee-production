@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Plus, Printer, AlertTriangle, CheckCircle2, XCircle, Clock, Search, FileSpreadsheet, FileText, Landmark, Send, MessageCircle, Undo2 } from "lucide-react";
+import { Plus, Printer, AlertTriangle, CheckCircle2, XCircle, Clock, Search, FileSpreadsheet, FileText, Landmark, Send, MessageCircle, MessageSquareText, Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { adjustmentsByStudent, feeStatus, isLate } from "@/lib/fees";
@@ -20,6 +20,7 @@ import { FeeAdjustmentDialog } from "@/components/FeeAdjustmentDialog";
 import { StudentPicker } from "@/components/SearchSelect";
 import { matchesSearch } from "@/lib/search";
 import { fetchAll } from "@/lib/fetch-all";
+import { smsLink } from "@/lib/sms-link";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
 import { withPrintMode } from "@/lib/print-mode";
 import { PrintModeSwitch } from "@/components/PrintModeSwitch";
@@ -327,6 +328,11 @@ function PaymentsPage() {
                       {s.parent_phone && (
                         <Button asChild variant="ghost" size="icon" title="Relancer par WhatsApp">
                           <a href={whatsappLink(s.parent_phone, defaultReminderText(s.full_name, s.remaining))} target="_blank" rel="noopener noreferrer"><MessageCircle className="size-4 text-green-600" /></a>
+                        </Button>
+                      )}
+                      {smsLink(s.parent_phone, defaultReminderText(s.full_name, s.remaining)) && (
+                        <Button asChild variant="ghost" size="icon" title="Relancer par SMS (ouvre l'application SMS du téléphone)">
+                          <a href={smsLink(s.parent_phone, defaultReminderText(s.full_name, s.remaining))!}><MessageSquareText className="size-4 text-sky-600" /></a>
                         </Button>
                       )}
                       <Button variant="ghost" size="icon" title="Imprimer" onClick={() => exportPdf([], "late", school, [s])}><Printer className="size-4" /></Button>
@@ -941,6 +947,9 @@ function ReminderDialog({ students, onClose, onDone }: { students: any[]; onClos
   const [message, setMessage] = useState("Bonjour, sauf erreur de notre part, il reste {reste} GNF à régler pour la scolarité de {eleve}. Merci de passer à l'administration ou de régulariser dès que possible. Si vous avez déjà payé, veuillez ignorer ce message.");
   const [busy, setBusy] = useState(false);
   const total = students.reduce((sum, s) => sum + Math.max(0, Number(s.remaining) || 0), 0);
+  const personalize = (s: any) =>
+    message.replace(/\{eleve\}/g, s.full_name).replace(/\{reste\}/g, new Intl.NumberFormat("fr-FR").format(Math.round(Number(s.remaining) || 0)).replace(/[\u202f\u00a0]/g, " "));
+  const withPhone = students.filter((s) => smsLink(s.parent_phone, "x"));
   async function send() {
     setBusy(true);
     const { data, error } = await (supabase as any).rpc("send_payment_reminders", { _student_ids: students.map((s) => s.id), _message: message.trim() || null });
@@ -965,6 +974,20 @@ function ReminderDialog({ students, onClose, onDone }: { students: any[]; onClos
           <Label>Message ({"{eleve}"} et {"{reste}"} sont remplacés pour chaque élève)</Label>
           <Textarea rows={6} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} />
         </div>
+        {withPhone.length > 0 && (
+          <div className="space-y-2 rounded-md border p-3">
+            <div className="text-sm font-medium">Relance directe par SMS ({withPhone.length} parent(s) avec numéro)</div>
+            <p className="text-xs text-muted-foreground">Chaque bouton ouvre l'application SMS de votre téléphone avec le message prêt, adressé au numéro du parent. Vous validez l'envoi vous-même ; les SMS sont facturés par votre opérateur.</p>
+            <div className="max-h-40 space-y-1 overflow-y-auto">
+              {withPhone.map((s) => (
+                <div key={s.id} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="truncate">{s.full_name} <span className="text-xs text-muted-foreground">· {s.parent_phone}</span></span>
+                  <Button asChild size="sm" variant="outline" className="gap-1"><a href={smsLink(s.parent_phone, personalize(s))!}><MessageSquareText className="size-3.5" />SMS</a></Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={busy}>Annuler</Button>
           <Button onClick={() => void send()} disabled={busy || students.length === 0} className="gap-2"><Send className="size-4" />{busy ? "Envoi…" : `Envoyer à ${students.length} élève(s)`}</Button>
