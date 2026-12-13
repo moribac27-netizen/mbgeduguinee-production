@@ -1,11 +1,6 @@
 /** Modèle du message de relance de scolarité. {ecole}, {eleve} et {reste} sont remplacés à l'envoi. */
 export const REMINDER_TEMPLATE = `{ecole}
-Bonjour,
-Sauf erreur de notre part, un solde de {reste} GNF reste à régler au titre de la scolarité de votre enfant, {eleve}.
-Nous vous invitons à bien vouloir régulariser ce montant dans les meilleurs délais, en vous rapprochant de l'administration de l'établissement.
-Si vous avez déjà effectué le paiement, nous vous prions de ne pas tenir compte de ce message.
-Nous vous remercions pour votre confiance et votre collaboration.
-L'administration de {ecole}`;
+Bonjour, sauf erreur de notre part, un solde de {reste} GNF reste à régler pour la scolarité de {eleve}. Merci de régulariser auprès de l'administration dans les meilleurs délais. Si c'est déjà fait, veuillez ignorer ce message. Cordialement.`;
 
 export const formatGnf = (n: number) =>
   new Intl.NumberFormat("fr-FR").format(Math.round(Number(n) || 0)).replace(/[  ]/g, " ");
