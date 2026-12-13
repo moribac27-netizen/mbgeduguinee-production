@@ -24,7 +24,7 @@ const PHASE: Record<string, { label: string; cls: string }> = {
 };
 const MODE: Record<string, string> = { monthly: "Mensuel", annual: "Annuel", aucun: "Aucun paiement" };
 
-type Row = { school_id: string; school_name: string; offer_name: string; phase: string; mode: string; paid: number; balance: number; overdue: number; next_due: string | null };
+type Row = { school_id: string; school_name: string; offer_name: string; phase: string; mode: string; paid: number; balance: number; overdue: number; next_due: string | null; free_access?: boolean };
 type SortKey = "school_name" | "paid" | "balance" | "overdue";
 
 function Tile({ label, value }: { label: string; value: string }) {
@@ -155,7 +155,7 @@ export function FlatFinanceDashboard() {
                 {shown.map((r) => (
                   <TableRow key={r.school_id}>
                     <TableCell>{r.school_name}</TableCell><TableCell>{r.offer_name}</TableCell><TableCell>{MODE[r.mode] ?? r.mode}</TableCell>
-                    <TableCell><Badge className={PHASE[r.phase]?.cls}>{PHASE[r.phase]?.label ?? r.phase}</Badge></TableCell>
+                    <TableCell>{r.free_access ? <Badge className="bg-emerald-100 text-emerald-900">Gratuit</Badge> : <Badge className={PHASE[r.phase]?.cls}>{PHASE[r.phase]?.label ?? r.phase}</Badge>}</TableCell>
                     <TableCell>{gnf(r.paid)}</TableCell><TableCell>{gnf(r.balance)}</TableCell><TableCell>{gnf(r.overdue)}</TableCell>
                     <TableCell>{r.next_due ? new Date(r.next_due).toLocaleDateString("fr-FR") : "—"}</TableCell>
                   </TableRow>
