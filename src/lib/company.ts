@@ -2,6 +2,7 @@
  * Coordonnées officielles de la PLATEFORME MBGEduGuinée (éditeur du logiciel).
  * Source unique : toute modification ici est répercutée partout où ces informations s'affichent.
  *
+ * Exception : le reçu de cotisation annuelle est émis par MBG (cotisation-print.ts).
  * ⚠ Ne jamais utiliser ces coordonnées dans les bulletins, reçus, factures, attestations ou
  * en-têtes des ÉTABLISSEMENTS : ceux-ci utilisent leurs propres coordonnées (table schools).
  */

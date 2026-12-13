@@ -1,5 +1,6 @@
 import { withPrintMode } from "@/lib/print-mode";
-import { signatureBlockHtml, type PdfMeta } from "@/lib/reports";
+import type { PdfMeta } from "@/lib/reports";
+import { COMPANY, companyAddress } from "@/lib/company";
 import QRCode from "qrcode";
 
 const esc = (v: any) =>
@@ -14,7 +15,8 @@ export interface CotisationReceiptData {
   className?: string | null;
   academicYear: string;
   amount: number;
-  schoolShare: number;
+  /** Conservé pour compatibilité ; la part de l'école n'est volontairement pas affichée sur le reçu. */
+  schoolShare?: number;
   paidAt: string;
   method?: string | null;
   reference?: string | null;
@@ -22,9 +24,15 @@ export interface CotisationReceiptData {
   status?: string | null;
 }
 
-/** Reçu de cotisation annuelle (plan par élève), en-tête école identique aux autres documents. */
+/**
+ * Reçu de cotisation annuelle (plan par élève).
+ * Émetteur : MBG (Makonon Business Group), qui encaisse la cotisation, « pour le compte de l'établissement ».
+ * Le nom de l'établissement figure sur le reçu ; la répartition (part école) n'y figure pas.
+ * Les autres documents scolaires gardent l'en-tête de l'école.
+ */
 export function printCotisationReceipt(meta: PdfMeta, d: CotisationReceiptData) {
-  const accent = meta.accent || "#1f6f5c";
+  const accent = "#1f6f5c";
+  const schoolName = meta.schoolName || "Établissement scolaire";
   const verificationUrl = `${window.location.origin}/verifier-recu/${encodeURIComponent(d.receiptNumber)}`;
   const w = window.open("", "_blank", "width=1000,height=800");
   if (!w) return false;
@@ -53,24 +61,25 @@ footer { margin-top:8px; font-size:8px; color:#68716b; display:flex; justify-con
 @media print { * { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
 </style></head><body>
 <header>
-  ${meta.logoUrl ? `<img src="${esc(meta.logoUrl)}" alt="" />` : `<div></div>`}
-  <div><div class="school">${esc(meta.schoolName || "Établissement scolaire")}</div>${meta.schoolAddress ? `<div class="addr">${esc(meta.schoolAddress)}</div>` : ""}${meta.schoolContact ? `<div class="addr">${esc(meta.schoolContact)}</div>` : ""}</div>
+  <div></div>
+  <div><div class="school">${esc(COMPANY.legalName)}</div><div class="addr">Éditeur de ${esc(COMPANY.name)}</div><div class="addr">${esc(companyAddress())}</div><div class="addr">${esc(COMPANY.phoneDisplay)} · ${esc(COMPANY.email)}</div></div>
   <div style="text-align:right"><h1>Reçu de cotisation annuelle</h1><div class="addr">N° ${esc(d.receiptNumber)}</div></div>
 </header>
 <table>
+  <tr><td class="k">Établissement</td><td><b>${esc(schoolName)}</b></td></tr>
   <tr><td class="k">Élève</td><td><b>${esc(d.studentName)}</b>${d.matricule ? " · " + esc(d.matricule) : ""}</td></tr>
   ${d.className ? `<tr><td class="k">Classe</td><td>${esc(d.className)}</td></tr>` : ""}
   <tr><td class="k">Année scolaire</td><td>${esc(d.academicYear)}</td></tr>
   <tr><td class="k">Mode de paiement</td><td>${d.mode === "groupe_ecole" ? "Paiement groupé par l'école" : "Paiement individuel"}${d.method ? " · " + esc(d.method) : ""}</td></tr>
   ${d.reference ? `<tr><td class="k">Référence</td><td>${esc(d.reference)}</td></tr>` : ""}
   <tr><td class="k">Date</td><td>${esc(new Date(d.paidAt).toLocaleDateString("fr-FR"))}</td></tr>
-  <tr><td class="k">Part reversée à l'école</td><td>${esc(fmt(d.schoolShare))}</td></tr>
 </table>
 <div class="total">Montant réglé : ${esc(fmt(d.amount))}</div>
+<div class="addr" style="margin-top:4px">Reçu établi par ${esc(COMPANY.legalName)} au nom et pour le compte de ${esc(schoolName)}.</div>
 <div class="status">${esc(d.status === "VALIDATED" ? "Paiement validé" : "Reçu enregistré")}</div>
 <div class="verify"><img src="${qrDataUrl}" alt="QR de vérification" /><div><strong>Vérification du document</strong><br/>Scannez ce QR Code pour vérifier le reçu.<br/>Référence : ${esc(d.receiptNumber)}</div></div>
-${signatureBlockHtml(meta, "Le comptable")}
-<footer><span>${esc(meta.schoolName || "Établissement scolaire")}${meta.schoolContact ? ` · ${esc(meta.schoolContact)}` : ""}</span><span>Document généré par MBGEduGuinée</span></footer>
+<div style="display:flex;justify-content:flex-end;margin-top:14px;font-size:10px;text-align:center"><div style="width:200px"><div style="font-weight:700;margin-bottom:34px">${esc(COMPANY.legalName)}</div><div style="border-top:1px solid #333;padding-top:3px">Signature</div></div></div>
+<footer><span>${esc(COMPANY.legalName)} · ${esc(COMPANY.phoneDisplay)}</span><span>Document généré par MBGEduGuinée</span></footer>
 <script>window.onload = () => { window.print(); }<\/script>
 </body></html>`;
   qr.then((qrDataUrl) => { w.document.write(withPrintMode(html(qrDataUrl))); w.document.close(); }).catch(() => { w.document.write(withPrintMode(html(""))); w.document.close(); });
