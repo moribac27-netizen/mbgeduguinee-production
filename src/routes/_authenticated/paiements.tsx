@@ -21,6 +21,7 @@ import { StudentPicker } from "@/components/SearchSelect";
 import { matchesSearch } from "@/lib/search";
 import { fetchAll } from "@/lib/fetch-all";
 import { smsLink } from "@/lib/sms-link";
+import { REMINDER_TEMPLATE, fillReminder } from "@/lib/reminder-text";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
 import { withPrintMode } from "@/lib/print-mode";
 import { PrintModeSwitch } from "@/components/PrintModeSwitch";
@@ -95,6 +96,7 @@ function PaymentsPage() {
       return (await supabase.from("schools").select("*").eq("id", profile.school_id).maybeSingle()).data;
     },
   });
+  const reminderFor = (st: any) => fillReminder(REMINDER_TEMPLATE, { ecole: school?.name, eleve: st.full_name, reste: Number(st.remaining) || 0 });
 
   // Liaison avec la Comptabilité (réservée à l'administration/direction/comptabilité : en cas d'erreur d'accès, la colonne est masquée).
   const { data: postedIds, isError: noAccounting } = useQuery({
@@ -291,6 +293,7 @@ function PaymentsPage() {
 
       {remindOpen && (
         <ReminderDialog
+          schoolName={school?.name}
           students={selected.size > 0 ? lateStudents.filter((s: any) => selected.has(s.id)) : lateStudents}
           onClose={() => setRemindOpen(false)}
           onDone={() => { setRemindOpen(false); setSelected(new Set()); void qc.invalidateQueries({ queryKey: ["payment-reminders"] }); }}
@@ -327,12 +330,12 @@ function PaymentsPage() {
                     <TableCell className="text-right space-x-1 whitespace-nowrap">
                       {s.parent_phone && (
                         <Button asChild variant="ghost" size="icon" title="Relancer par WhatsApp">
-                          <a href={whatsappLink(s.parent_phone, defaultReminderText(s.full_name, s.remaining))} target="_blank" rel="noopener noreferrer"><MessageCircle className="size-4 text-green-600" /></a>
+                          <a href={whatsappLink(s.parent_phone, reminderFor(s))} target="_blank" rel="noopener noreferrer"><MessageCircle className="size-4 text-green-600" /></a>
                         </Button>
                       )}
-                      {smsLink(s.parent_phone, defaultReminderText(s.full_name, s.remaining)) && (
+                      {smsLink(s.parent_phone, reminderFor(s)) && (
                         <Button asChild variant="ghost" size="icon" title="Relancer par SMS (ouvre l'application SMS du téléphone)">
-                          <a href={smsLink(s.parent_phone, defaultReminderText(s.full_name, s.remaining))!}><MessageSquareText className="size-4 text-sky-600" /></a>
+                          <a href={smsLink(s.parent_phone, reminderFor(s))!}><MessageSquareText className="size-4 text-sky-600" /></a>
                         </Button>
                       )}
                       <Button variant="ghost" size="icon" title="Imprimer" onClick={() => exportPdf([], "late", school, [s])}><Printer className="size-4" /></Button>
@@ -931,9 +934,6 @@ async function printSelectedReceipts(payments: any[], school: any) {
 }
 
 
-const defaultReminderText = (name: string, remaining: number) =>
-  `Bonjour, sauf erreur de notre part, il reste ${new Intl.NumberFormat("fr-FR").format(Math.round(remaining)).replace(/[\u202f\u00a0]/g, " ")} GNF à régler pour la scolarité de ${name}. Merci de passer à l'administration ou de régulariser dès que possible. Si vous avez déjà payé, veuillez ignorer ce message.`;
-
 /** Lien WhatsApp : numéros guinéens à 9 chiffres complétés par l'indicatif 224. */
 function whatsappLink(phone: string, text: string) {
   let d = String(phone).replace(/\D/g, "");
@@ -943,16 +943,15 @@ function whatsappLink(phone: string, text: string) {
 }
 
 /** Relance des parents : message dans leur messagerie + notification. {eleve} et {reste} sont remplacés pour chaque élève. */
-function ReminderDialog({ students, onClose, onDone }: { students: any[]; onClose: () => void; onDone: () => void }) {
-  const [message, setMessage] = useState("Bonjour, sauf erreur de notre part, il reste {reste} GNF à régler pour la scolarité de {eleve}. Merci de passer à l'administration ou de régulariser dès que possible. Si vous avez déjà payé, veuillez ignorer ce message.");
+function ReminderDialog({ students, schoolName, onClose, onDone }: { students: any[]; schoolName?: string | null; onClose: () => void; onDone: () => void }) {
+  const [message, setMessage] = useState(REMINDER_TEMPLATE);
   const [busy, setBusy] = useState(false);
   const total = students.reduce((sum, s) => sum + Math.max(0, Number(s.remaining) || 0), 0);
-  const personalize = (s: any) =>
-    message.replace(/\{eleve\}/g, s.full_name).replace(/\{reste\}/g, new Intl.NumberFormat("fr-FR").format(Math.round(Number(s.remaining) || 0)).replace(/[\u202f\u00a0]/g, " "));
+  const personalize = (s: any) => fillReminder(message, { ecole: schoolName, eleve: s.full_name, reste: Number(s.remaining) || 0 });
   const withPhone = students.filter((s) => smsLink(s.parent_phone, "x"));
   async function send() {
     setBusy(true);
-    const { data, error } = await (supabase as any).rpc("send_payment_reminders", { _student_ids: students.map((s) => s.id), _message: message.trim() || null });
+    const { data, error } = await (supabase as any).rpc("send_payment_reminders", { _student_ids: students.map((s) => s.id), _message: message.replace(/\{ecole\}/g, schoolName?.trim() || "l'établissement").trim() || null });
     setBusy(false);
     if (error) return void toast.error("Envoi impossible", { description: error.message });
     const r = data ?? {};
