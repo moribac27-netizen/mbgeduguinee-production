@@ -28,7 +28,7 @@ function PrevisionsPage() {
   const students = useQuery({
     queryKey: ["fc-students", ay],
     queryFn: async () => fetchAll<any>((from, to) =>
-      db.from("students").select("id, classes(annual_fee), payments(amount, validation_status, payment_type, paid_at)").order("id").range(from, to)),
+      db.from("students").select("id, status, classes(annual_fee), payments(amount, validation_status, payment_type, paid_at)").order("id").range(from, to)),
   });
   const adjustments = useQuery({
     queryKey: ["fc-adjustments", ay],
@@ -65,9 +65,11 @@ function PrevisionsPage() {
     let due = 0, paid = 0;
     const levels: Record<RiskLevel, { n: number; remaining: number }> = { eleve: { n: 0, remaining: 0 }, moyen: { n: 0, remaining: 0 }, faible: { n: 0, remaining: 0 }, insuffisant: { n: 0, remaining: 0 } };
     const payRows: { date: string | null; amount: number }[] = [];
+    // Mêmes règles que le tableau de bord et la vue Fondateur : élèves actifs seulement, trop-perçu plafonné élève par élève.
     for (const s of students.data) {
+      if (s.status !== "actif") continue;
       const f = feeStatus(s.classes?.annual_fee, s.payments, since, adj.get(s.id) ?? 0);
-      due += f.due; paid += Math.min(f.paid, f.due > 0 ? f.paid : 0);
+      due += f.due; paid += Math.min(f.paid, f.due);
       const lvl = paymentRisk({ due: f.due, pct: f.pct, yearElapsed: yearElapsed(t) }).level;
       levels[lvl].n++; levels[lvl].remaining += f.remaining;
       for (const p of s.payments ?? []) if (p.validation_status === "validé" && isTuitionPayment(p.payment_type)) payRows.push({ date: p.paid_at ? String(p.paid_at).slice(0, 10) : null, amount: Number(p.amount ?? 0) });

@@ -6,7 +6,7 @@ export type FounderSchool = { school_id: string; name: string; status: string; s
 export type MyFounder = { is_founder: boolean; is_pure: boolean; active_school_id: string | null; schools: FounderSchool[] };
 
 export type FounderOverview = {
-  school: { id: string; name: string; status: string };
+  school: { id: string; name: string; status: string; free_access?: boolean };
   period: { from: string; to: string; previous_from?: string; previous_to?: string; whole_months?: boolean };
   generated_at: string;
   timezone: string;

@@ -100,6 +100,10 @@ export function FounderView() {
         <>
           <div className="text-sm text-muted-foreground">{d.school.name} · du {formatDateFr(d.period.from)} au {formatDateFr(d.period.to)} · généré le {new Date(d.generated_at).toLocaleString("fr-FR", { timeZone: "Africa/Conakry" })}</div>
 
+          {d.school.free_access && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950"><strong>Accès gratuit.</strong> Cet établissement utilise la plateforme gratuitement : aucun paiement d'abonnement n'est attendu.</div>
+          )}
+
           {d.suspended && (
             <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950 flex gap-2"><Lock className="size-5 shrink-0" /><div><strong>Établissement suspendu.</strong> Seule la partie abonnement est consultable tant que le paiement n'est pas régularisé.</div></div>
           )}
@@ -185,7 +189,7 @@ export function FounderView() {
             </>
           )}
 
-          <SubscriptionCard sub={d.subscription} />
+          <SubscriptionCard sub={d.school.free_access ? null : d.subscription} />
 
         </>
       )}
