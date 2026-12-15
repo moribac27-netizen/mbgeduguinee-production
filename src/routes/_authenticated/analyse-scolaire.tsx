@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useSignedUrl } from "@/hooks/useSignedUrl";
 import { usePeriods, useEvalWeights } from "@/hooks/usePeriods";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -539,7 +540,7 @@ function AnalyseScolairePage() {
               <Section title="Identité">
                 <div className="flex items-center gap-4 text-sm">
                   {studentRes.student.photo_url && (
-                    <img src={studentRes.student.photo_url} alt="" className="h-20 w-20 rounded-lg object-cover border" />
+                    <StudentPhoto path={studentRes.student.photo_url} />
                   )}
                   <div className="grid grid-cols-2 gap-x-8 gap-y-1">
                     <div><span className="text-slate-500">Nom : </span><b>{studentRes.student.full_name}</b></div>
@@ -612,4 +613,11 @@ function AnalyseScolairePage() {
       `}</style>
     </div>
   );
+}
+
+/** Photo d'élève : le bucket est privé, l'image passe par un lien signé. */
+function StudentPhoto({ path }: { path: string }) {
+  const url = useSignedUrl(path);
+  if (!url) return null;
+  return <img src={url} alt="" className="h-20 w-20 rounded-lg object-cover border" />;
 }
