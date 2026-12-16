@@ -352,7 +352,7 @@ function TwoTranchesAdmin({ onDone }: { onDone: () => void }) {
       </CardHeader>
       <CardContent className="overflow-x-auto">
         <Table>
-          <TableHeader><TableRow><TableHead>Établissement</TableHead><TableHead>Formule</TableHead><TableHead>Total</TableHead><TableHead>Tranche 1</TableHead><TableHead>Tranche 2</TableHead><TableHead>Option ouverte</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Établissement</TableHead><TableHead>Formule</TableHead><TableHead>Total</TableHead><TableHead>Tranche 1</TableHead><TableHead>Tranche 2</TableHead><TableHead>Option ouverte</TableHead><TableHead>Tranche 2 : échéance / montant</TableHead></TableRow></TableHeader>
           <TableBody>
             {rows.map((r) => (
               <TableRow key={r.school_id}>
@@ -362,12 +362,38 @@ function TwoTranchesAdmin({ onDone }: { onDone: () => void }) {
                 <TableCell>{formatPublicGNF(Number(r.tranches?.t1?.amount ?? 0))} {r.tranches?.t1?.status ? <Badge variant="outline">{r.tranches.t1.status}</Badge> : null}</TableCell>
                 <TableCell>{formatPublicGNF(Number(r.tranches?.t2?.amount ?? 0))} {r.tranches?.t2?.status ? <Badge variant="outline">{r.tranches.t2.status}</Badge> : null}</TableCell>
                 <TableCell><Switch checked={!!r.allowed} disabled={busy === r.school_id} onCheckedChange={(v) => void toggle(r.school_id, v)} /></TableCell>
+                <TableCell><Tranche2Terms row={r} onSaved={() => { void ov.refetch(); onDone(); }} /></TableCell>
               </TableRow>
             ))}
-            {rows.length === 0 && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">Aucune école sous forfait.</TableCell></TableRow>}
+            {rows.length === 0 && <TableRow><TableCell colSpan={7} className="text-sm text-muted-foreground">Aucune école sous forfait.</TableCell></TableRow>}
           </TableBody>
         </Table>
       </CardContent>
     </Card>
+  );
+}
+
+/** Le Super Admin fixe la date d'échéance et le montant de la tranche 2 d'une école (vide = règle par défaut). */
+function Tranche2Terms({ row, onSaved }: { row: any; onSaved: () => void }) {
+  const [due, setDue] = useState<string>(row.t2_due_override ?? "");
+  const [amt, setAmt] = useState<string>(row.t2_amount_override != null ? String(row.t2_amount_override) : "");
+  const [busy, setBusy] = useState(false);
+  const locked = row.tranches?.t2?.status === "VALIDATED";
+  async function save() {
+    const amount = amt.trim() === "" ? null : Number(amt.replace(/[\s\u00a0]/g, ""));
+    if (amount !== null && (!Number.isFinite(amount) || amount <= 0)) { toast.error("Montant invalide."); return; }
+    setBusy(true);
+    const { error } = await db.rpc("set_tranche2_terms", { _school_id: row.school_id, _due_date: due || null, _amount: amount });
+    setBusy(false);
+    if (error) { toast.error(flatPaymentErrorMessage(error.message)); return; }
+    toast.success("Tranche 2 mise à jour.");
+    onSaved();
+  }
+  return (
+    <div className="flex min-w-[260px] items-center gap-2">
+      <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="h-8 w-40" aria-label="Échéance de la tranche 2" />
+      <Input inputMode="numeric" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder={String(row.tranches?.t2?.amount ?? "")} disabled={locked} className="h-8 w-28" aria-label="Montant de la tranche 2" />
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => void save()}>{busy ? <Loader2 className="h-3 w-3 animate-spin" /> : "Enregistrer"}</Button>
+    </div>
   );
 }
