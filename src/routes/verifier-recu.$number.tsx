@@ -52,7 +52,6 @@ function VerifyPage() {
                   <h2 className="font-semibold text-lg">Reçu authentique</h2>
                   <p className="text-xs text-muted-foreground">Ce paiement a été validé par l'établissement.</p>
                 </div>
-                {data.school_logo_url && <img src={data.school_logo_url} alt="Logo école" className="h-16 mx-auto" />}
                 <div className="text-center">
                   <div className="font-semibold text-lg">{data.school_name}</div>
                   {data.school_address && <div className="text-sm text-muted-foreground">{data.school_address}</div>}
