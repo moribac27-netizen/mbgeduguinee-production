@@ -342,7 +342,7 @@ function MonForfaitPage() {
                 <SelectContent>
                   <SelectItem value="monthly">Mensuel</SelectItem>
                   <SelectItem value="annual">Annuel{flat.free_months > 0 ? ` (${flat.free_months} mois offerts)` : ""}</SelectItem>
-                  <SelectItem value="annual_2x">Annuel en 2 tranches (11 mois)</SelectItem>
+                  {(flat.annual_2x_allowed !== false || !!a2x) && <SelectItem value="annual_2x">Annuel en 2 tranches (11 mois)</SelectItem>}
                 </SelectContent>
               </Select>
             </div>
