@@ -44,6 +44,8 @@ export interface MyFlatOffer {
   min_months?: number;
   min_amount?: number | string;
   full_by?: string | null;
+  /** Paiement annuel en 2 tranches ouvert pour cette école (absent = oui). */
+  annual_2x_allowed?: boolean;
 }
 
 export interface PaymentMethod {
