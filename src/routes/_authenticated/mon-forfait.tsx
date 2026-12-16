@@ -98,7 +98,7 @@ function MonForfaitPage() {
   const { flat, loading } = useMyFlatOffer();
   const { finaliser } = Route.useSearch();
   const { school } = useSchool();
-  const [type, setType] = useState<"monthly" | "annual">("monthly");
+  const [type, setType] = useState<"monthly" | "annual" | "annual_2x">("monthly");
   const [month, setMonth] = useState("");
   const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
@@ -148,19 +148,25 @@ function MonForfaitPage() {
   const chosenMonths = prog ? Math.min(Math.max(monthsCount ?? minMonths, minMonths), Math.max(maxMonths, minMonths)) : 1;
   const instDefault = inst ? Number(inst.pay_now ?? inst.min_amount ?? 0) : 0;
   const instAmount = inst ? (amountInput.trim() === "" ? instDefault : Number(amountInput.replace(/[\s\u00a0]/g, ""))) : 0;
-  const amount = type === "annual" ? flat.annual_price : inst ? instAmount : prog ? flat.monthly_price * chosenMonths : flat.monthly_price;
+  // Paiement annuel en 2 tranches : calendrier et montants fournis par la base (mode « annual_2x »).
+  const a2x = sched.data?.mode === "annual_2x" ? sched.data : null;
+  const effType: "monthly" | "annual" | "annual_2x" = a2x ? "annual_2x" : type;
+  const a2xTotal = Number(flat.monthly_price) * 11;
+  const a2xFirst = Math.round(a2xTotal / 2);
+  const a2xNext = a2x ? Number(a2x.pay_now ?? 0) : a2xFirst;
+  const amount = effType === "annual_2x" ? a2xNext : type === "annual" ? flat.annual_price : inst ? instAmount : prog ? flat.monthly_price * chosenMonths : flat.monthly_price;
 
   async function declare() {
     if (busy) return;
-    if (type === "monthly" && inst && (!Number.isFinite(instAmount) || instAmount <= 0)) { toast.error("Saisissez un montant valide."); return; }
-    if (type === "monthly" && !prog && !inst && !month) { toast.error("Choisissez le mois payé."); return; }
-    if (type === "monthly" && prog && maxMonths < 1) { toast.error("Les 12 mois de l'année sont déjà payés ou déclarés."); return; }
+    if (effType === "monthly" && inst && (!Number.isFinite(instAmount) || instAmount <= 0)) { toast.error("Saisissez un montant valide."); return; }
+    if (effType === "monthly" && !prog && !inst && !month) { toast.error("Choisissez le mois payé."); return; }
+    if (effType === "monthly" && prog && maxMonths < 1) { toast.error("Les 12 mois de l'année sont déjà payés ou déclarés."); return; }
     if (ref.trim().length < 4) { toast.error("Saisissez la référence du paiement (au moins 4 caractères)."); return; }
     setBusy(true);
     const { error } = await (supabase as any).rpc("declare_flat_payment", {
-      _period_type: type, _period_month: type === "monthly" && !prog && !inst ? month : null, _payer_reference: ref.trim(),
-      ...(type === "monthly" && inst ? { _amount: instAmount } : {}),
-      ...(type === "monthly" && prog ? { _months: chosenMonths } : {}), // inchangé pour les écoles sous l'ancienne règle
+      _period_type: effType, _period_month: effType === "monthly" && !prog && !inst ? month : null, _payer_reference: ref.trim(),
+      ...(effType === "monthly" && inst ? { _amount: instAmount } : {}),
+      ...(effType === "monthly" && prog ? { _months: chosenMonths } : {}), // inchangé pour les écoles sous l'ancienne règle
     });
     setBusy(false);
     if (error) { toast.error(flatPaymentErrorMessage(error.message)); return; }
@@ -216,6 +222,32 @@ function MonForfaitPage() {
         </CardContent>
       </Card>
 
+      {a2x && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Paiement annuel en 2 tranches — {flat.academic_year}</CardTitle>
+            <CardDescription>Total {formatPublicGNF(Number(a2x.total_amount))} ({a2x.months_billed} mois comptés), en 2 tranches égales. Les paiements en attente de validation ne sont pas comptés comme réglés.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">Déjà réglé</div><div className="font-semibold">{formatPublicGNF(Number(a2x.paid_amount))}</div></div>
+              <div className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">Reste à payer</div><div className="font-semibold">{formatPublicGNF(Number(a2x.balance))}</div></div>
+              <div className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">Tranche 2 due le</div><div className="font-semibold">{a2x.tranche_2?.due_date ? formatDateFr(a2x.tranche_2.due_date) : "après validation de la tranche 1"}</div></div>
+            </div>
+            <Table>
+              <TableHeader><TableRow><TableHead>Tranche</TableHead><TableHead>Montant</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {[["1/2", a2x.tranche_1], ["2/2", a2x.tranche_2]].map(([label, t]: any) => (
+                  <TableRow key={label}><TableCell>{label}</TableCell><TableCell>{formatPublicGNF(Number(t?.amount ?? 0))}</TableCell>
+                    <TableCell>{t?.status === "VALIDATED" ? "Réglée" : t?.status === "PENDING" ? "En attente de validation" : "À régler"}</TableCell></TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {a2x.suspended && <p className="text-sm text-destructive">Accès suspendu : réglez la tranche due pour le rétablir.</p>}
+          </CardContent>
+        </Card>
+      )}
+
       {inst && (
         <Card>
           <CardHeader>
@@ -259,7 +291,7 @@ function MonForfaitPage() {
         </Card>
       )}
 
-      {inst && !inst.annual_mode && <FlatPlanChange currentMonthly={Number(flat.monthly_price)} canChange />}
+      {inst && !inst.annual_mode && !a2x && <FlatPlanChange currentMonthly={Number(flat.monthly_price)} canChange />}
 
       {prog && (
         <Card>
@@ -305,15 +337,25 @@ function MonForfaitPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label>Type de paiement</Label>
-              <Select value={type} onValueChange={(v) => setType(v as any)}>
+              <Select value={effType} onValueChange={(v) => setType(v as any)} disabled={!!a2x}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="monthly">Mensuel</SelectItem>
                   <SelectItem value="annual">Annuel{flat.free_months > 0 ? ` (${flat.free_months} mois offerts)` : ""}</SelectItem>
+                  <SelectItem value="annual_2x">Annuel en 2 tranches (11 mois)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            {type === "monthly" && prog && (
+            {effType === "annual_2x" && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Tranche à régler</Label>
+                <div className="rounded-md border p-2 text-sm">
+                  {a2x && a2x.next_tranche == null ? "Les deux tranches sont réglées." : <>Tranche {a2x?.next_tranche ?? 1}/2 : <b>{formatPublicGNF(a2xNext)}</b>{a2x?.next_tranche === 2 && a2x.tranche_2?.due_date ? ` — échéance le ${formatDateFr(a2x.tranche_2.due_date)}` : ""}</>}
+                </div>
+                <p className="text-xs text-muted-foreground">11 mois comptés ({formatPublicGNF(a2xTotal)}), payables en 2 tranches égales.</p>
+              </div>
+            )}
+            {effType === "monthly" && prog && (
               <div className="space-y-1.5">
                 <Label>Nombre de mois à payer</Label>
                 <Select value={String(chosenMonths)} onValueChange={(v) => setMonthsCount(Number(v))} disabled={maxMonths < 1}>
@@ -324,14 +366,14 @@ function MonForfaitPage() {
                 </Select>
               </div>
             )}
-            {type === "monthly" && inst && (
+            {effType === "monthly" && inst && (
               <div className="space-y-1.5">
                 <Label>Montant à payer (GNF)</Label>
                 <Input inputMode="numeric" value={amountInput} onChange={(e) => setAmountInput(e.target.value)} placeholder={String(instDefault)} />
                 <p className="text-xs text-muted-foreground">Par défaut : {formatPublicGNF(instDefault)} (ce qui est exigible maintenant).</p>
               </div>
             )}
-            {type === "monthly" && !prog && !inst && (
+            {effType === "monthly" && !prog && !inst && (
               <div className="space-y-1.5">
                 <Label>Mois payé</Label>
                 <Select value={month} onValueChange={setMonth}>
@@ -361,7 +403,7 @@ function MonForfaitPage() {
               {(payments.data ?? []).map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="font-mono text-xs">{p.reference}</TableCell>
-                  <TableCell>{p.period_type === "annual" ? "Année complète" : (Number(p.months_covered) > 1 ? `${p.months_covered} mois à partir de ` : "") + new Date(p.period_month + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</TableCell>
+                  <TableCell>{p.period_type === "annual_2x" ? `Tranche ${p.annual_tranche}/2` : p.period_type === "annual" ? "Année complète" : (Number(p.months_covered) > 1 ? `${p.months_covered} mois à partir de ` : "") + new Date(p.period_month + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</TableCell>
                   <TableCell>{formatPublicGNF(Number(p.amount))}</TableCell>
                   <TableCell>{p.payer_reference}</TableCell>
                   <TableCell><Badge className={STATUS[p.status]?.cls}>{STATUS[p.status]?.label ?? p.status}</Badge>{p.review_note ? <div className="mt-1 text-xs text-muted-foreground">{p.review_note}</div> : null}</TableCell>
