@@ -22,7 +22,7 @@ const PHASE: Record<string, { label: string; cls: string }> = {
   overdue: { label: "Suspendue", cls: "bg-red-100 text-red-900" },
   none: { label: "Sans forfait", cls: "bg-slate-200 text-slate-800" },
 };
-const MODE: Record<string, string> = { monthly: "Mensuel", annual: "Annuel", aucun: "Aucun paiement" };
+const MODE: Record<string, string> = { monthly: "Mensuel", annual: "Annuel", annual_half: "Annuel en 2 tranches", aucun: "Aucun paiement" };
 
 type Row = { school_id: string; school_name: string; offer_name: string; phase: string; mode: string; paid: number; balance: number; overdue: number; next_due: string | null; free_access?: boolean };
 type SortKey = "school_name" | "paid" | "balance" | "overdue";

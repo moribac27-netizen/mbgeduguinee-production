@@ -22,6 +22,10 @@ const MESSAGES: Record<string, string> = {
   MONTH_REQUIRED: "Choisissez le mois payé.",
   MONTH_OUTSIDE_YEAR: "Ce mois n'appartient pas à l'année académique de votre offre.",
   MONTHLY_ALREADY_DECLARED: "Des paiements mensuels existent déjà pour cette année : le paiement annuel n'est plus possible.",
+  TWO_TRANCHES_NOT_ENABLED: "Le paiement annuel en 2 tranches n'est pas activé pour votre établissement.",
+  TWO_TRANCHES_ALREADY_DECLARED: "Vous avez choisi le paiement en 2 tranches : déclarez la tranche suivante.",
+  TRANCHE1_NOT_VALIDATED: "La tranche 1 doit d'abord être validée avant de déclarer la tranche 2.",
+  TRANCHES_ALREADY_DECLARED: "Les deux tranches sont déjà déclarées.",
   ANNUAL_ALREADY_DECLARED: "Le paiement annuel est déjà déclaré pour cette année.",
   DUPLICATE_PAYMENT: "Ce paiement existe déjà (même période ou même référence).",
   MONTHS_INVALID: "Choisissez un nombre de mois valide.",
@@ -62,9 +66,9 @@ const esc = (t: unknown) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 const platformLine = () => `${COMPANY.legalName} · ${companyAddress()} · ${COMPANY.phoneDisplay} · ${COMPANY.email}`;
 
 /** Ouvre un reçu imprimable pour un paiement de forfait VALIDÉ (aucun reçu pour un paiement en attente ou rejeté). */
-export function printFlatReceipt(p: { reference: string; period_type: string; period_month: string | null; amount: number | string; payer_reference: string; status: string; reviewed_at?: string | null; academic_year: string; months_covered?: number | null }, schoolName: string, offerName: string): void {
+export function printFlatReceipt(p: { reference: string; period_type: string; period_month: string | null; amount: number | string; payer_reference: string; status: string; reviewed_at?: string | null; academic_year: string; months_covered?: number | null; tranche?: number | null }, schoolName: string, offerName: string): void {
   if (p.status !== "VALIDATED" || typeof window === "undefined") return;
-  const period = p.period_type === "annual" ? `Année scolaire ${p.academic_year} (paiement annuel)` : (Number(p.months_covered) > 1 ? `${Number(p.months_covered)} mois à partir de ` : "") + new Date(String(p.period_month) + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const period = p.period_type === "annual_half" ? `Année scolaire ${p.academic_year} (tranche ${p.tranche ?? ""}/2)` : p.period_type === "annual" ? `Année scolaire ${p.academic_year} (paiement annuel)` : (Number(p.months_covered) > 1 ? `${Number(p.months_covered)} mois à partir de ` : "") + new Date(String(p.period_month) + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   const amount = `${Math.round(Number(p.amount)).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ")} GNF`;
   const w = window.open("", "_blank", "width=720,height=800");
   if (!w) return;
@@ -84,10 +88,10 @@ export function flatInvoiceNumber(reference: string): string {
 }
 
 /** Ouvre une facture imprimable (PDF via « Imprimer ») pour un paiement VALIDÉ. `balance` = reste à payer sur l'année, s'il est connu. */
-export function printFlatInvoice(p: { reference: string; period_type: string; period_month: string | null; amount: number | string; payer_reference: string; status: string; reviewed_at?: string | null; academic_year: string; months_covered?: number | null }, schoolName: string, offerName: string, balance?: number | null): void {
+export function printFlatInvoice(p: { reference: string; period_type: string; period_month: string | null; amount: number | string; payer_reference: string; status: string; reviewed_at?: string | null; academic_year: string; months_covered?: number | null; tranche?: number | null }, schoolName: string, offerName: string, balance?: number | null): void {
   if (p.status !== "VALIDATED" || typeof window === "undefined") return;
   const gnf = (n: number) => `${Math.round(n).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ")} GNF`;
-  const period = p.period_type === "annual" ? `Année scolaire ${p.academic_year} (paiement annuel)` : (Number(p.months_covered) > 1 ? `${Number(p.months_covered)} mois à partir de ` : "Mois de ") + new Date(String(p.period_month) + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const period = p.period_type === "annual_half" ? `Année scolaire ${p.academic_year} (tranche ${p.tranche ?? ""}/2)` : p.period_type === "annual" ? `Année scolaire ${p.academic_year} (paiement annuel)` : (Number(p.months_covered) > 1 ? `${Number(p.months_covered)} mois à partir de ` : "Mois de ") + new Date(String(p.period_month) + "T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   const issued = new Date(p.reviewed_at ?? Date.now()).toLocaleDateString("fr-FR");
   const w = window.open("", "_blank", "width=800,height=900");
   if (!w) return;

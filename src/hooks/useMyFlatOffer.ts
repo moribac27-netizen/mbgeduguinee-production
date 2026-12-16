@@ -44,6 +44,14 @@ export interface MyFlatOffer {
   min_months?: number;
   min_amount?: number | string;
   full_by?: string | null;
+  /** Paiement annuel en 2 tranches (calculé par la base). */
+  two_tranches?: {
+    enabled: boolean; allowed: boolean; active: boolean; free_months: number; months_counted: number;
+    total: number; balance: number; validated_amount: number; pending_amount: number;
+    t1: { amount: number; status: string | null; due_date: string };
+    t2: { amount: number; status: string | null; due_date: string; grace_end_date: string };
+    next_tranche: 1 | 2 | null; next_amount: number;
+  };
 }
 
 export interface PaymentMethod {
