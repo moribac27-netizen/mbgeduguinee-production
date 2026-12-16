@@ -22,6 +22,7 @@ const MESSAGES: Record<string, string> = {
   MONTH_REQUIRED: "Choisissez le mois payé.",
   MONTH_OUTSIDE_YEAR: "Ce mois n'appartient pas à l'année académique de votre offre.",
   MONTHLY_ALREADY_DECLARED: "Des paiements mensuels existent déjà pour cette année : le paiement annuel n'est plus possible.",
+  TRANCHE2_AMOUNT_LOCKED: "Le montant de la tranche 2 ne peut plus être modifié : elle est déjà validée.",
   TWO_TRANCHES_NOT_ENABLED: "Le paiement annuel en 2 tranches n'est pas activé pour votre établissement.",
   ANNUAL_2X_ALREADY_DECLARED: "Vous avez choisi le paiement annuel en 2 tranches : déclarez la tranche suivante.",
   ALL_TRANCHES_DECLARED: "Les deux tranches sont déjà déclarées.",
