@@ -70,6 +70,7 @@ export function FlatOffersAdmin() {
   return (
     <div className="space-y-6">
       <FlatFinanceDashboard />
+      <TwoTranchesAdmin onDone={refresh} />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Plans par établissement (offre exceptionnelle)</CardTitle>
@@ -323,5 +324,50 @@ function MethodsForm({ value, all, onDone }: { value: any; all: any[]; onDone: (
       <div className="space-y-1.5"><Label>Instructions (une par ligne)</Label><Textarea rows={4} value={m.instructions} onChange={(e) => setM({ ...m, instructions: e.target.value })} /></div>
       <Button size="sm" onClick={save}>Enregistrer le moyen de paiement</Button>
     </div>
+  );
+}
+
+
+/** Activation, école par école, du paiement annuel en 2 tranches (11 mois comptés). */
+function TwoTranchesAdmin({ onDone }: { onDone: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const ov = useQuery({ queryKey: ["flat-admin", "two-tranches"], retry: false, queryFn: async () => {
+    const { data, error } = await db.rpc("two_tranches_overview"); if (error) throw error; return (data ?? []) as any[];
+  } });
+  if (ov.isError) return null; // migration non appliquée : on n'affiche rien
+  async function toggle(schoolId: string, enabled: boolean) {
+    setBusy(schoolId);
+    const { error } = await db.rpc("set_school_two_tranches", { _school_id: schoolId, _enabled: enabled });
+    setBusy(null);
+    if (error) { toast.error(flatPaymentErrorMessage(error.message)); return; }
+    toast.success(enabled ? "Paiement en 2 tranches activé." : "Paiement en 2 tranches désactivé.");
+    void ov.refetch(); onDone();
+  }
+  const rows = ov.data ?? [];
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Paiement annuel en 2 tranches</CardTitle>
+        <CardDescription>Deux tranches égales, 11 mois comptés. Tranche 2 six mois après la validation de la tranche 1. Désactiver l'option n'affecte pas une école qui a déjà commencé à payer en tranches.</CardDescription>
+      </CardHeader>
+      <CardContent className="overflow-x-auto">
+        <Table>
+          <TableHeader><TableRow><TableHead>Établissement</TableHead><TableHead>Formule</TableHead><TableHead>Total</TableHead><TableHead>Tranche 1</TableHead><TableHead>Tranche 2</TableHead><TableHead>Option ouverte</TableHead></TableRow></TableHeader>
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.school_id}>
+                <TableCell>{r.school_name}</TableCell>
+                <TableCell>{r.offer_name}</TableCell>
+                <TableCell>{formatPublicGNF(Number(r.tranches?.total ?? 0))}</TableCell>
+                <TableCell>{formatPublicGNF(Number(r.tranches?.t1?.amount ?? 0))} {r.tranches?.t1?.status ? <Badge variant="outline">{r.tranches.t1.status}</Badge> : null}</TableCell>
+                <TableCell>{formatPublicGNF(Number(r.tranches?.t2?.amount ?? 0))} {r.tranches?.t2?.status ? <Badge variant="outline">{r.tranches.t2.status}</Badge> : null}</TableCell>
+                <TableCell><Switch checked={!!r.allowed} disabled={busy === r.school_id} onCheckedChange={(v) => void toggle(r.school_id, v)} /></TableCell>
+              </TableRow>
+            ))}
+            {rows.length === 0 && <TableRow><TableCell colSpan={6} className="text-sm text-muted-foreground">Aucune école sous forfait.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }
