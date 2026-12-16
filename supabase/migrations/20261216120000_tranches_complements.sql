@@ -38,6 +38,7 @@ revoke all on function public._flat_tranches(public.school_offer_subscriptions) 
 create or replace function pg_temp._patch(_sig text, _old text, _new text, _marker text) returns void language plpgsql as $p$
 declare v_src text;
 begin
+  _old := replace(_old, E'\r', ''); _new := replace(_new, E'\r', '');  -- insensible aux fins de ligne Windows (CRLF)
   v_src := pg_get_functiondef(_sig::regprocedure);
   if position(_marker in v_src) > 0 then return; end if;
   if position(_old in v_src) = 0 then raise exception 'PATCH_NOT_APPLIED: % :: %', _sig, left(_old, 90); end if;
