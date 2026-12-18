@@ -1,4 +1,5 @@
 import "@fontsource/plus-jakarta-sans/400.css";
+import { SITE_URL } from "@/lib/company";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
 import "@fontsource/inter/400.css";
@@ -97,7 +98,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Gestion scolaire numérique en Guinée." },
       { property: "og:site_name", content: "MBGEduGuinée" },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { property: "og:image", content: `${SITE_URL}/og-image.png` },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "MBGEduGuinée — gestion scolaire numérique en Guinée" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `${SITE_URL}/og-image.png` },
     ],
     links: [
       {

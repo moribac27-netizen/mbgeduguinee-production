@@ -6,6 +6,9 @@
  * ⚠ Ne jamais utiliser ces coordonnées dans les bulletins, reçus, factures, attestations ou
  * en-têtes des ÉTABLISSEMENTS : ceux-ci utilisent leurs propres coordonnées (table schools).
  */
+/** Adresse publique du site (liens de partage). Modifiable via VITE_APP_URL. */
+export const SITE_URL: string = ((import.meta as any).env?.VITE_APP_URL as string | undefined)?.replace(/\/$/, "") || "https://mbgeduguinee-production.vercel.app";
+
 export const COMPANY = {
   name: "MBGEduGuinée",
   legalName: "Makonon Business Group",

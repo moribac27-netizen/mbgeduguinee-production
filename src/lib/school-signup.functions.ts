@@ -15,6 +15,9 @@ const schema = z.object({
   // Prix affiché à l'utilisateur (mensuel pour un forfait, annuel par élève sinon). Jamais utilisé comme prix : sert uniquement
   // à refuser la création si le tarif a changé entre l'affichage et la validation. Le prix retenu est toujours celui de la base.
   expectedPrice: z.number().finite().nonnegative().optional().nullable(),
+  // Anti-robot discret : champ piège (doit rester vide) et durée de remplissage du formulaire (un humain met plus de 2,5 s).
+  trap: z.string().max(200).optional().nullable(),
+  elapsedMs: z.number().finite().nonnegative().optional().nullable(),
 });
 
 type Result =
@@ -24,6 +27,9 @@ type Result =
 export const registerSchool = createServerFn({ method: "POST" })
   .inputValidator((d) => schema.parse(d))
   .handler(async ({ data }): Promise<Result> => {
+    if ((data.trap ?? "").trim() !== "" || (data.elapsedMs != null && data.elapsedMs < 2500)) {
+      return { ok: false, error: "Votre demande n'a pas pu être validée. Merci de réessayer en remplissant le formulaire normalement." };
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // 0. L'offre choisie doit exister et être active (aucune création sans offre valide).
