@@ -232,16 +232,29 @@ function LoginChoice({ onClose }: { onClose: () => void }) {
 }
 
 
-function LegalDialog({ kind, onClose }: { kind: "mentions" | "confidentialite"; onClose: () => void }) {
+function LegalDialog({ kind, onClose }: { kind: "mentions" | "confidentialite" | "cgu"; onClose: () => void }) {
   const mentions = kind === "mentions";
+  const cgu = kind === "cgu";
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="legal-title">
       <button className="absolute inset-0 cursor-default" aria-label="Fermer" onClick={onClose} />
       <div className="relative max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border bg-white p-6 shadow-2xl sm:p-8">
         <button onClick={onClose} className="absolute right-4 top-4 rounded-md p-2 text-slate-500 hover:bg-slate-100" aria-label="Fermer"><X className="size-5" /></button>
-        <h2 id="legal-title" className="font-display text-2xl font-bold">{mentions ? "Mentions légales" : "Politique de confidentialité"}</h2>
+        <h2 id="legal-title" className="font-display text-2xl font-bold">{mentions ? "Mentions légales" : cgu ? "Conditions générales d'utilisation" : "Politique de confidentialité"}</h2>
         <div className="mt-5 space-y-4 text-sm leading-7 text-slate-600">
-          {mentions ? (
+          {cgu ? (
+            <>
+              <p><strong className="text-slate-900">1. Objet.</strong> Les présentes conditions encadrent l'utilisation de MBGEduGuinée, plateforme de gestion scolaire éditée par Makonon Business Group (Conakry, Guinée), par les établissements et leurs utilisateurs.</p>
+              <p><strong className="text-slate-900">2. Comptes et accès.</strong> Chaque établissement dispose d'un espace distinct. L'administrateur de l'établissement crée et gère les accès de son personnel, de ses élèves et de leurs parents, et reste responsable de la confidentialité des identifiants. Chaque utilisateur s'engage à fournir des informations exactes et à ne pas partager son mot de passe.</p>
+              <p><strong className="text-slate-900">3. Offres et paiement.</strong> L'établissement choisit une offre lors de la création de son espace ; les tarifs et conditions affichés à ce moment-là font foi. Les paiements sont effectués par les moyens indiqués dans l'application (notamment Orange Money) et le service est activé après vérification et validation du paiement par l'éditeur. Le non-paiement à l'échéance, après la période de tolérance indiquée dans l'application, peut entraîner la suspension de l'accès, sans suppression des données.</p>
+              <p><strong className="text-slate-900">4. Données.</strong> Les informations saisies (élèves, notes, paiements, etc.) sont placées sous la responsabilité de l'établissement, qui garantit disposer des autorisations nécessaires pour les traiter, notamment à l'égard des parents. Leur traitement est décrit dans la politique de confidentialité.</p>
+              <p><strong className="text-slate-900">5. Utilisation conforme.</strong> Il est interdit d'utiliser la plateforme pour des contenus illicites, de tenter d'accéder aux données d'un autre établissement, de perturber le service ou de contourner ses protections.</p>
+              <p><strong className="text-slate-900">6. Disponibilité.</strong> L'éditeur met en oeuvre les moyens raisonnables pour assurer un service continu et des sauvegardes régulières, sans garantir l'absence totale d'interruption (maintenance, coupure de réseau ou d'électricité).</p>
+              <p><strong className="text-slate-900">7. Propriété.</strong> La plateforme, son nom et ses contenus restent la propriété de leur éditeur. L'établissement conserve la propriété de ses propres données.</p>
+              <p><strong className="text-slate-900">8. Résiliation.</strong> L'établissement peut cesser d'utiliser le service à tout moment. L'éditeur peut suspendre un compte en cas de manquement grave à ces conditions.</p>
+              <p><strong className="text-slate-900">9. Droit applicable et contact.</strong> Ces conditions sont régies par le droit guinéen. Pour toute question : {COMPANY.email}.</p>
+            </>
+          ) : mentions ? (
             <>
               <p><strong className="text-slate-900">Éditeur.</strong> MBGEduGuinée est une plateforme de gestion scolaire éditée par Makonon Business Group, Conakry, Guinée.</p>
               <p><strong className="text-slate-900">Hébergement.</strong> L'application est servie via Vercel et ses données sont hébergées sur l'infrastructure Supabase.</p>
@@ -326,7 +339,7 @@ function DashboardPreview() {
 function Landing() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [legal, setLegal] = useState<null | "mentions" | "confidentialite">(null);
+  const [legal, setLegal] = useState<null | "mentions" | "confidentialite" | "cgu">(null);
   const openLogin = () => { setMenuOpen(false); setLoginOpen(true); };
 
   return (
@@ -515,7 +528,7 @@ function Landing() {
           </div>
           <div><div className="font-semibold">Navigation</div><div className="mt-4 space-y-2 text-sm text-slate-600">{NAV.map((n) => <a key={n.href} href={n.href} className="block hover:text-[#0B57D0]">{n.label}</a>)}<a href="#faq" className="block hover:text-[#0B57D0]">FAQ</a></div></div>
           <div><div className="font-semibold">Accès</div><div className="mt-4 space-y-2 text-sm text-slate-600"><button onClick={openLogin} className="block hover:text-[#0B57D0]">Se connecter</button><Link to="/creer-etablissement" className="block hover:text-[#0B57D0]">Créer un établissement</Link><Link to="/auth" className="block hover:text-[#0B57D0]">Demander un accès</Link></div></div>
-          <div><div className="font-semibold">Informations</div><div className="mt-4 space-y-2 text-sm text-slate-600"><button onClick={() => setLegal("mentions")} className="block hover:text-[#0B57D0]">Mentions légales</button><button onClick={() => setLegal("confidentialite")} className="block hover:text-[#0B57D0]">Politique de confidentialité</button><a href={companyMailto()} className="block break-all hover:text-[#0B57D0]">{COMPANY.email}</a><a href={companyTel()} className="block hover:text-[#0B57D0]">{COMPANY.phoneDisplay}</a><a href={companyMapUrl()} target="_blank" rel="noopener noreferrer" className="block hover:text-[#0B57D0]">{companyAddress()}</a></div></div>
+          <div><div className="font-semibold">Informations</div><div className="mt-4 space-y-2 text-sm text-slate-600"><button onClick={() => setLegal("mentions")} className="block hover:text-[#0B57D0]">Mentions légales</button><button onClick={() => setLegal("confidentialite")} className="block hover:text-[#0B57D0]">Politique de confidentialité</button><button onClick={() => setLegal("cgu")} className="block hover:text-[#0B57D0]">Conditions générales d'utilisation</button><a href={companyMailto()} className="block break-all hover:text-[#0B57D0]">{COMPANY.email}</a><a href={companyTel()} className="block hover:text-[#0B57D0]">{COMPANY.phoneDisplay}</a><a href={companyMapUrl()} target="_blank" rel="noopener noreferrer" className="block hover:text-[#0B57D0]">{companyAddress()}</a></div></div>
         </div>
         <div className="border-t border-slate-200"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-slate-500 lg:px-8"><span>© {new Date().getFullYear()} MBGEduGuinée. Tous droits réservés.</span><span>Gestion scolaire numérique</span></div></div>
       </footer>

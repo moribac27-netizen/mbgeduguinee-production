@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { SupportContact } from "@/components/SupportContact";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { registerSchool } from "@/lib/school-signup.functions";
@@ -88,6 +88,8 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [signIn, setSignIn] = useState({ email: "", password: "" });
   const [signUp, setSignUp] = useState(emptySignUp);
+  const [trap, setTrap] = useState("");
+  const formOpenedAt = useRef(Date.now());
   const [familySignUp, setFamilySignUp] = useState({
     ...emptyFamilySignUp,
     asRole: authSpace === "eleve" ? "eleve" : "parent",
@@ -218,6 +220,8 @@ function AuthPage() {
           schoolPhone: signUp.schoolPhone.trim() || null,
           offerCode: signupOffer.code,
           expectedPrice: signupOffer.flat ? signupOffer.flat.monthlyPrice : signupOffer.price,
+          trap,
+          elapsedMs: Date.now() - formOpenedAt.current,
         },
       });
       if (!res.ok) {
@@ -416,7 +420,7 @@ function AuthPage() {
                 </div>
 
                 {authSpace === "etablissement" && dedicatedMode === "signup" ? (
-                  <SignupOfferGate offer={signupOffer} loading={signupOffersLoading}><form onSubmit={handleSignUp} className="space-y-3">
+                  <SignupOfferGate offer={signupOffer} loading={signupOffersLoading}><form onSubmit={handleSignUp} className="space-y-3"><div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}><label>Site web<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label></div>
                     <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Établissement</div>
                     <div><Label>Nom de l'établissement *</Label><Input required value={signUp.schoolName} onChange={(e) => setSignUp({ ...signUp, schoolName: e.target.value })} placeholder="Ex : École Les Palmiers" /></div>
                     <div><Label>Adresse</Label><Input value={signUp.schoolAddress} onChange={(e) => setSignUp({ ...signUp, schoolAddress: e.target.value })} placeholder="Ville, quartier" /></div>
@@ -519,7 +523,7 @@ function AuthPage() {
                               </form>
                             </TabsContent>
                             <TabsContent value="signup">
-                              <SignupOfferGate offer={signupOffer} loading={signupOffersLoading}><form onSubmit={handleSignUp} className="space-y-3">
+                              <SignupOfferGate offer={signupOffer} loading={signupOffersLoading}><form onSubmit={handleSignUp} className="space-y-3"><div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}><label>Site web<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label></div>
                                 <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Établissement</div>
                                 <div><Label>Nom de l'établissement *</Label><Input required value={signUp.schoolName} onChange={(e) => setSignUp({ ...signUp, schoolName: e.target.value })} placeholder="Ex : École Les Palmiers" /></div>
                                 <div><Label>Adresse</Label><Input value={signUp.schoolAddress} onChange={(e) => setSignUp({ ...signUp, schoolAddress: e.target.value })} placeholder="Ville, quartier" /></div>
