@@ -56,6 +56,8 @@ export interface PdfMeta {
   signatureUrl?: string | null;
   subtitle?: string | null;
   accent?: string | null;
+  /** Filet décoratif (couleur secondaire de l'école). */
+  rule?: string | null;
 }
 
 export function newDocumentReference(prefix = "DOC") {
@@ -78,14 +80,14 @@ export function signatureBlockHtml(meta: PdfMeta, leftLabel = "Établi par"): st
 </div>`;
 }
 
-function printStyles(accent: string) {
+function printStyles(accent: string, rule = "#c99a3d") {
   return `
   @page { size: A4 landscape; margin: 12mm; }
   * { box-sizing: border-box; }
   body { font-family: Inter, "Segoe UI", Arial, sans-serif; color:#18211d; margin:0; background:#fff; }
   .doc { max-width: 100%; }
   .letterhead { display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; padding:0 0 12px; margin-bottom:16px; border-bottom:2px solid ${accent}; position:relative; }
-  .letterhead:after { content:""; position:absolute; left:0; bottom:-2px; width:72px; height:3px; background:#c99a3d; }
+  .letterhead:after { content:""; position:absolute; left:0; bottom:-2px; width:72px; height:3px; background:${rule}; }
   .logo { width:58px; height:58px; object-fit:contain; }
   .school { font-size:15px; font-weight:800; text-transform:uppercase; line-height:1.15; }
   .muted { color:#68716b; font-size:9.5px; line-height:1.35; }
@@ -115,7 +117,7 @@ export function exportPDF(title: string, rows: any[], columns: ExportColumn[], m
   const reference = newDocumentReference("RPT");
   const esc = (v: any) => String(v ?? "").replace(/[&<>\"]/g, (m) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" } as any)[m]);
   const generated = new Date().toLocaleString("fr-FR");
-  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8" /><title>${esc(title)}</title><style>${printStyles(accent)}</style></head><body>
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8" /><title>${esc(title)}</title><style>${printStyles(accent, meta.rule || undefined)}</style></head><body>
   <main class="doc">
     <header class="letterhead">
       ${meta.logoUrl ? `<img class="logo" src="${esc(meta.logoUrl)}" alt="Logo" />` : `<div class="logo"></div>`}

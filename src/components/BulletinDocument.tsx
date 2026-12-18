@@ -100,14 +100,14 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
       <div className="mbg-document-heading print-avoid-break">
         <div>
           <div className="text-[10px] uppercase tracking-[0.16em] text-slate-500 font-semibold">Document scolaire officiel</div>
-          <h2 className="font-bold text-2xl uppercase text-slate-900 mt-1">Bulletin de notes</h2>
+          <h2 className="font-bold text-2xl uppercase text-[color:var(--doc-accent,#0f172a)] mt-1">Bulletin de notes</h2>
           <div className="text-xs text-slate-500 mt-1">{periodLabel(period)} · Réf. {documentRef}</div>
         </div>
-        <div className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[10px] font-semibold text-emerald-800">Document généré</div>
+        <div className="rounded-full border border-[color:var(--doc-line,#a7f3d0)] bg-[var(--doc-soft,#ecfdf5)] px-3 py-1 text-[10px] font-semibold text-[color:var(--doc-accent,#065f46)]">Document généré</div>
       </div>
 
       {/* Student info */}
-      <div className="flex gap-4 mb-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 print-avoid-break">
+      <div className="flex gap-4 mb-4 rounded-xl border border-[color:var(--doc-line,#e2e8f0)] bg-[var(--doc-soft,#f8fafc)] p-4 print-avoid-break">
         <StudentPhoto
           path={selected.student.photo_url}
           name={selected.student.full_name}
@@ -125,8 +125,8 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
       </div>
 
       {/* Grades table */}
-      <table className="w-full text-xs border border-slate-200 border-collapse mb-4 overflow-hidden rounded-xl">
-        <thead className="bg-emerald-800 text-white">
+      <table className="w-full text-xs border border-[color:var(--doc-line,#e2e8f0)] border-collapse mb-4 overflow-hidden rounded-xl">
+        <thead className="bg-[var(--doc-accent,#1f6f5c)] text-white">
           <tr>
             <th className="border border-white/20 p-2 text-left">Matière</th>
             <th className="border border-white/20 p-2">Moy.</th>
@@ -138,38 +138,38 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
         <tbody>
           {selected.perSubject.map((r: any) => (
             <tr key={r.subject.id}>
-              <td className="border border-slate-200 p-2">{r.subject.name}</td>
-              <td className="border border-slate-200 p-2 text-center">{r.avg != null ? r.avg.toFixed(2) : "—"}</td>
-              <td className="border border-slate-200 p-2 text-center">{r.subject.coefficient}</td>
-              <td className="border border-slate-200 p-2 text-center">{r.avg != null ? (r.avg * r.subject.coefficient).toFixed(2) : "—"}</td>
-              <td className="border border-slate-200 p-2">{r.appreciation}</td>
+              <td className="border border-[color:var(--doc-line,#e2e8f0)] p-2">{r.subject.name}</td>
+              <td className="border border-[color:var(--doc-line,#e2e8f0)] p-2 text-center">{r.avg != null ? r.avg.toFixed(2) : "—"}</td>
+              <td className="border border-[color:var(--doc-line,#e2e8f0)] p-2 text-center">{r.subject.coefficient}</td>
+              <td className="border border-[color:var(--doc-line,#e2e8f0)] p-2 text-center">{r.avg != null ? (r.avg * r.subject.coefficient).toFixed(2) : "—"}</td>
+              <td className="border border-[color:var(--doc-line,#e2e8f0)] p-2">{r.appreciation}</td>
             </tr>
           ))}
-          <tr className="font-bold bg-slate-50">
-            <td className="border border-slate-200 p-2">TOTAL</td>
-            <td className="border border-slate-200 p-2"></td>
-            <td className="border border-slate-200 p-2 text-center">{selected.totalC}</td>
-            <td className="border border-slate-200 p-2 text-center">{selected.totalW.toFixed(2)}</td>
-            <td className="border border-slate-200 p-2"></td>
+          <tr className="font-bold bg-[var(--doc-soft,#f8fafc)]">
+            <td className="border border-[color:var(--doc-line,#e2e8f0)] p-2">TOTAL</td>
+            <td className="border border-[color:var(--doc-line,#e2e8f0)] p-2"></td>
+            <td className="border border-[color:var(--doc-line,#e2e8f0)] p-2 text-center">{selected.totalC}</td>
+            <td className="border border-[color:var(--doc-line,#e2e8f0)] p-2 text-center">{selected.totalW.toFixed(2)}</td>
+            <td className="border border-[color:var(--doc-line,#e2e8f0)] p-2"></td>
           </tr>
         </tbody>
       </table>
 
       {/* Summary */}
       <div className="grid grid-cols-2 gap-4 mb-4 text-sm">
-        <div className="rounded-xl border border-slate-200 p-4 space-y-2 bg-white print-avoid-break">
+        <div className="rounded-xl border border-[color:var(--doc-line,#e2e8f0)] p-4 space-y-2 bg-white print-avoid-break">
           <div className="flex justify-between"><span className="font-semibold">Moyenne générale :</span> <span className="font-bold text-base">{selected.avg != null ? selected.avg.toFixed(2) : "—"} / {maxScore}</span></div>
           <div className="flex justify-between"><span className="font-semibold">Rang :</span> <span>{selected.rank ?? "—"} / {withRank.length}</span></div>
           <div className="flex justify-between"><span className="font-semibold">Appréciation :</span> <span>{appreciation(selected.avg, maxScore)}</span></div>
         </div>
-        <div className="rounded-xl border border-slate-200 p-4 space-y-2 bg-white print-avoid-break">
+        <div className="rounded-xl border border-[color:var(--doc-line,#e2e8f0)] p-4 space-y-2 bg-white print-avoid-break">
           <div className="flex justify-between"><span className="font-semibold">Moyenne de classe :</span> <span>{classAvg != null ? classAvg.toFixed(2) : "—"}</span></div>
           <div className="flex justify-between"><span className="font-semibold">Plus forte moyenne :</span> <span>{topAvg?.toFixed(2) ?? "—"}</span></div>
           <div className="flex justify-between"><span className="font-semibold">Plus faible moyenne :</span> <span>{lowAvg?.toFixed(2) ?? "—"}</span></div>
         </div>
       </div>
 
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm mb-6 print-avoid-break">
+      <div className="rounded-xl border border-[color:var(--doc-line,#a7f3d0)] bg-[var(--doc-soft,#ecfdf5)] p-4 text-sm mb-6 print-avoid-break">
         <span className="font-semibold">Décision du conseil de classe : </span>
         <span className="font-bold">{decision(selected.avg, cls.level, maxScore)}</span>
       </div>

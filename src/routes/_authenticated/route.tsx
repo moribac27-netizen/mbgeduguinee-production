@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { RoleGuard, AccessGate } from "@/components/RoleGuard";
 import { AnnualContributionGuard } from "@/components/AnnualContributionGuard";
 import { OfferGuard } from "@/components/OfferGuard";
+import { SchoolThemeApplier } from "@/components/SchoolThemeApplier";
 import { OfflineCacheManager } from "@/components/OfflineCacheManager";
 import { OutboxManager } from "@/components/OutboxManager";
 import { OfflineSessionWatcher } from "@/components/OfflineSessionWatcher";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/_authenticated")({
       <OfflineSessionWatcher />
       <AnnualContributionGuard />
       <OfferGuard />
+      <SchoolThemeApplier />
       <AccessGate>
         <Outlet />
       </AccessGate>

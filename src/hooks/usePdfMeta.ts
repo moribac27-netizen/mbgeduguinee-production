@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useSchool } from "@/hooks/useSchool";
 import type { PdfMeta } from "@/lib/reports";
+import { documentPalette } from "@/lib/school-theme";
 
 /**
  * Métadonnées d'en-tête (logo + infos école) pour les exports PDF,
@@ -17,7 +18,8 @@ export function usePdfMeta(subtitle?: string | null): PdfMeta {
       logoUrl: logoUrl ?? null,
       stampUrl: school?.bulletin_settings?.show_stamp === false ? null : (stampUrl ?? null),
       signatureUrl: school?.bulletin_settings?.show_signature === false ? null : (signatureUrl ?? null),
-      accent: school?.theme_primary ?? null,
+      accent: documentPalette(school).accent,
+      rule: documentPalette(school).rule,
       subtitle: subtitle ?? null,
     }),
     [school, logoUrl, stampUrl, signatureUrl, subtitle],
