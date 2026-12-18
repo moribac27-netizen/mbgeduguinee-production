@@ -21,6 +21,7 @@ import {
 } from "@/lib/rankings";
 import { SchoolSignatureBlock } from "@/components/print/SchoolSignatureBlock";
 import { exportPDF, exportExcel, type ExportColumn } from "@/lib/reports";
+import { documentPalette } from "@/lib/school-theme";
 import { logActivity } from "@/lib/audit";
 import { PrintModeSwitch } from "@/components/PrintModeSwitch";
 
@@ -165,7 +166,8 @@ function ResultatsGenerauxPage() {
       academicYear,
       logoUrl: logoUrl ?? undefined,
       subtitle: periodLabel(period),
-      accent: school?.receipt_accent_color ?? undefined,
+      accent: documentPalette(school).accent,
+      rule: documentPalette(school).rule,
     });
   }
 
@@ -257,8 +259,8 @@ function ResultatsGenerauxPage() {
             <div className="text-sm text-slate-600">{title} · {periodLabel(period)}</div>
           </div>
 
-          <table className="w-full text-xs border border-slate-200 border-collapse overflow-hidden rounded-xl">
-            <thead className="bg-emerald-800 text-white">
+          <table className="w-full text-xs border border-[color:var(--doc-line,#e2e8f0)] border-collapse overflow-hidden rounded-xl">
+            <thead className="bg-[var(--doc-accent,#1f6f5c)] text-white">
               <tr>
                 {columns.map((c) => (
                   <th key={c.key} className="border border-white/20 p-2 text-left">{c.label}</th>
@@ -269,7 +271,7 @@ function ResultatsGenerauxPage() {
               {rows.map((r: any, i: number) => (
                 <tr key={i}>
                   {columns.map((c) => (
-                    <td key={c.key} className="border border-slate-200 p-2">{r[c.key]}</td>
+                    <td key={c.key} className="border border-[color:var(--doc-line,#e2e8f0)] p-2">{r[c.key]}</td>
                   ))}
                 </tr>
               ))}

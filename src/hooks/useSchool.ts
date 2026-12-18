@@ -17,6 +17,8 @@ export interface SchoolInfo {
   academic_year: string | null;
   theme_primary: string | null;
   theme_secondary: string | null;
+  /** Couleur d'accentuation (colonne ajoutée par la migration identité visuelle ; absente avant). */
+  theme_accent?: string | null;
   receipt_legal_notice?: string | null;
   [k: string]: any;
 }

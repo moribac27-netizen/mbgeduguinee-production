@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Upload, Save, ImageIcon, Loader2 } from "lucide-react";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
+import { IdentiteVisuelle } from "@/components/IdentiteVisuelle";
 
 export const Route = createFileRoute("/_authenticated/parametres")({
   head: () => ({ meta: [{ title: "Paramètres — MBGEduGuinée" }] }),
@@ -85,7 +86,7 @@ function SettingsPage() {
           <TabsTrigger value="general">Général</TabsTrigger>
           <TabsTrigger value="identity">Identité visuelle</TabsTrigger>
           <TabsTrigger value="academic">Année scolaire</TabsTrigger>
-          <TabsTrigger value="theme">Thème</TabsTrigger>
+          <TabsTrigger value="theme">Identité visuelle</TabsTrigger>
           <TabsTrigger value="bulletins">Bulletins</TabsTrigger>
           <TabsTrigger value="receipts">Reçus</TabsTrigger>
         </TabsList>
@@ -153,23 +154,7 @@ function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="theme" className="mt-4">
-          <Card><CardHeader><CardTitle>Couleurs du thème</CardTitle></CardHeader>
-            <CardContent className="grid md:grid-cols-2 gap-4">
-              <Field label="Couleur primaire">
-                <div className="flex gap-2">
-                  <Input type="color" className="w-16 p-1 h-10" value={form.theme_primary ?? "#8B4513"} onChange={(e) => set("theme_primary", e.target.value)} />
-                  <Input value={form.theme_primary ?? ""} onChange={(e) => set("theme_primary", e.target.value)} placeholder="#8B4513" />
-                </div>
-              </Field>
-              <Field label="Couleur secondaire">
-                <div className="flex gap-2">
-                  <Input type="color" className="w-16 p-1 h-10" value={form.theme_secondary ?? "#DAA520"} onChange={(e) => set("theme_secondary", e.target.value)} />
-                  <Input value={form.theme_secondary ?? ""} onChange={(e) => set("theme_secondary", e.target.value)} placeholder="#DAA520" />
-                </div>
-              </Field>
-              <p className="text-xs text-muted-foreground md:col-span-2">Appliquées sur les documents imprimés (bulletins, reçus).</p>
-            </CardContent>
-          </Card>
+          <IdentiteVisuelle school={form} onSaved={(v) => { setForm((f: any) => ({ ...f, ...v })); qc.invalidateQueries({ queryKey: ["my-school"] }); qc.invalidateQueries({ queryKey: ["current-school-info"] }); }} />
         </TabsContent>
 
         <TabsContent value="bulletins" className="mt-4">
