@@ -23,6 +23,7 @@ import { SchoolSignatureBlock } from "@/components/print/SchoolSignatureBlock";
 import { exportPDF, exportExcel, type ExportColumn } from "@/lib/reports";
 import { documentPalette } from "@/lib/school-theme";
 import { logActivity } from "@/lib/audit";
+import { reportSubjects } from "@/lib/subject-levels";
 import { PrintModeSwitch } from "@/components/PrintModeSwitch";
 
 export const Route = createFileRoute("/_authenticated/resultats-generaux")({
@@ -97,9 +98,13 @@ function ResultatsGenerauxPage() {
   const maxScore: 10 | 20 =
     mode === "classe" ? maxScoreForLevel(classById.get(classId)?.level) : niveau === "Primaire" ? 10 : 20;
 
+  const levelsInScope = useMemo(
+    () => (mode === "classe" ? [classById.get(classId)?.level] : niveau === "Collège+Lycée" ? ["Collège", "Lycée"] : [niveau]),
+    [mode, classId, niveau, classById],
+  );
   const ranking = useMemo(
-    () => computeRanking(students, grades, subjects, maxScore, weights),
-    [students, grades, subjects, maxScore, weights],
+    () => computeRanking(students, grades, reportSubjects(subjects as any[], levelsInScope, grades as any[]), maxScore, weights),
+    [students, grades, subjects, maxScore, weights, levelsInScope],
   );
 
   const selectedClassLabel = classId ? classById.get(classId)?.name ?? "" : "";
