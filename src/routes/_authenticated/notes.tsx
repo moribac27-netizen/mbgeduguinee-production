@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Award, Lock, Trash2 } from "lucide-react";
 import { DeleteGradeDialog } from "@/components/notes/DeleteGradeDialog";
 import { useRoles } from "@/hooks/useAuth";
+import { useSuperAdmin } from "@/hooks/useSuperAdmin";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SmartEntry } from "@/components/notes/SmartEntry";
 import { toast } from "sonner";
@@ -69,7 +70,8 @@ function ClassicNotesView() {
   const [open, setOpen] = useState(false);
   const [toDelete, setToDelete] = useState<{ studentName: string; subject: any; grades: any[] } | null>(null);
   const { roles } = useRoles();
-  const canDelete = roles.some((r) => ["admin", "directeur", "directeur_etudes", "proviseur"].includes(r));
+  const { isSuperAdmin } = useSuperAdmin();
+  const canDelete = isSuperAdmin || roles.some((r) => ["admin", "directeur", "directeur_etudes", "proviseur"].includes(r));
 
   const { classes } = useScopedClassOptions();
   const { info: planInfo } = usePerStudentPlan();
