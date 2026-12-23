@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/hooks/useAuth";
 import { fetchAll } from "@/lib/fetch-all";
+import { subjectsForLevel } from "@/lib/subject-levels";
 
 export interface Option { value: string; label: string }
 
@@ -127,13 +128,17 @@ export function useScopedSubjects(classId?: string) {
     queryFn: async () => (await supabase.from("subjects").select("*").order("name")).data ?? [],
   });
   const mine = useMyAssignments(isRestricted);
+  const { classes } = useClassOptions();
+  const level = classId ? classes.find((c: any) => c.id === classId)?.level : undefined;
   return useMemo(() => {
-    if (!isRestricted) return all as any[];
+    // Matières enseignées au niveau de la classe choisie (niveaux non précisés = toutes).
+    const atLevel = subjectsForLevel(all as any[], level);
+    if (!isRestricted) return atLevel;
     const rows = (mine ?? []).filter((r) => !classId || r.class_id === classId);
-    if (rows.some((r) => r.subject_id === null)) return all as any[];
+    if (rows.some((r) => r.subject_id === null)) return atLevel;
     const ids = new Set(rows.map((r) => r.subject_id));
-    return (all as any[]).filter((s) => ids.has(s.id));
-  }, [isRestricted, all, mine, classId]);
+    return atLevel.filter((s) => ids.has(s.id));
+  }, [isRestricted, all, mine, classId, level]);
 }
 
 export function useTableOptions(table: string, labelKey = "name", order = labelKey) {

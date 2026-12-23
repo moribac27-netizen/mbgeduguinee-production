@@ -19,6 +19,7 @@ import {
   computeRanking,
 } from "@/lib/rankings";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
+import { reportSubjects } from "@/lib/subject-levels";
 
 // Ré-exportés pour ne rien casser des imports existants
 // (ex. "@/components/BulletinDocument").{BULLETIN_PERIODS, periodLabel, ...}
@@ -72,9 +73,14 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
 
   const maxScore = maxScoreForLevel(cls?.level);
 
+  // Seules les matières du niveau de la classe (ou déjà notées) figurent sur le bulletin.
+  const bulletinSubjects = useMemo(
+    () => reportSubjects(subjects as any[], [cls?.level], allGrades as any[]),
+    [subjects, cls?.level, allGrades],
+  );
   const withRank = useMemo(
-    () => computeRanking(students, allGrades, subjects, maxScore, weights),
-    [students, allGrades, subjects, maxScore, weights],
+    () => computeRanking(students, allGrades, bulletinSubjects, maxScore, weights),
+    [students, allGrades, bulletinSubjects, maxScore, weights],
   );
 
   const selected = withRank.find((r) => r.student.id === studentId);

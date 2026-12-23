@@ -10,6 +10,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Pencil, Trash2, BookOpen } from "lucide-react";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { SUBJECT_LEVELS, normalizeLevels, subjectLevels } from "@/lib/subject-levels";
 import { PRIMARY_SUBJECTS, SECONDARY_SUBJECTS, missingSubjects, type SubjectTemplate } from "@/lib/subject-catalog";
 
 export const Route = createFileRoute("/_authenticated/matieres")({
@@ -27,19 +30,25 @@ function MatieresPage() {
     queryFn: async () => (await supabase.from("subjects").select("*").order("name")).data ?? [],
   });
 
-  async function addDefaults(template: SubjectTemplate[]) {
+  const unset = (subjects as any[]).filter((s) => subjectLevels(s).length === 0);
+
+  async function addDefaults(template: SubjectTemplate[], levels: string[]) {
     const todo = missingSubjects(template, subjects as any[]);
     if (todo.length === 0) return toast.info("Ces matières existent déjà.");
     const { data: sid } = await supabase.rpc("current_school_id");
     if (!sid) return toast.error("École non identifiée");
-    const { error } = await supabase.from("subjects").insert(todo.map((t) => ({ name: t.name, coefficient: t.coefficient, school_id: sid as any })));
+    const { error } = await supabase.from("subjects").insert(todo.map((t) => ({ name: t.name, coefficient: t.coefficient, levels, school_id: sid as any })));
     if (error) return toast.error(error.message);
     toast.success(`${todo.length} matière(s) ajoutée(s). Vous pouvez modifier les coefficients.`);
     qc.invalidateQueries({ queryKey: ["subjects"] });
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Supprimer cette matière ? Les notes existantes liées à cette matière seront affectées.")) return;
+    const { count } = await supabase.from("grades").select("id", { count: "exact", head: true }).eq("subject_id", id);
+    if ((count ?? 0) > 0) {
+      return toast.error(`Suppression impossible : ${count} note(s) sont enregistrées dans cette matière. Retirez-lui plutôt les niveaux concernés.`);
+    }
+    if (!confirm("Supprimer cette matière ?")) return;
     const { error } = await supabase.from("subjects").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Matière supprimée");
@@ -61,6 +70,14 @@ function MatieresPage() {
         </Dialog>
       </div>
 
+      {unset.length > 0 && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <b>{unset.length} matière(s) sans niveau précisé</b> ({unset.slice(0, 4).map((s: any) => s.name).join(", ")}{unset.length > 4 ? "…" : ""}) :
+          elles restent proposées à tous les niveaux. Cliquez sur le crayon pour indiquer où chaque matière est enseignée
+          (Maternelle, Primaire, Collège, Lycée) : elle n'apparaîtra plus en saisie ni sur les bulletins des autres niveaux.
+        </div>
+      )}
+
       <Card>
         <CardContent className="p-4">
           <div className="overflow-x-auto">
@@ -68,25 +85,31 @@ function MatieresPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Nom</TableHead>
+                  <TableHead>Niveaux</TableHead>
                   <TableHead className="w-32 text-center">Coefficient</TableHead>
                   <TableHead className="w-40 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isLoading && <TableRow><TableCell colSpan={3} className="text-center py-8 text-muted-foreground">Chargement…</TableCell></TableRow>}
+                {isLoading && <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">Chargement…</TableCell></TableRow>}
                 {!isLoading && subjects.length === 0 && (
-                  <TableRow><TableCell colSpan={3} className="text-center py-10 text-muted-foreground">
+                  <TableRow><TableCell colSpan={4} className="text-center py-10 text-muted-foreground">
                     <BookOpen className="size-8 mx-auto mb-2 opacity-40" />
                     Aucune matière : sans matière, aucune note ne peut être saisie.
                     <div className="mt-3 flex flex-wrap justify-center gap-2">
-                      <Button size="sm" onClick={() => void addDefaults(PRIMARY_SUBJECTS)}>Ajouter les matières du primaire</Button>
-                      <Button size="sm" variant="outline" onClick={() => void addDefaults(SECONDARY_SUBJECTS)}>Ajouter les matières du collège / lycée</Button>
+                      <Button size="sm" onClick={() => void addDefaults(PRIMARY_SUBJECTS, ["Maternelle", "Primaire"])}>Ajouter les matières du primaire</Button>
+                      <Button size="sm" variant="outline" onClick={() => void addDefaults(SECONDARY_SUBJECTS, ["Collège", "Lycée"])}>Ajouter les matières du collège / lycée</Button>
                     </div>
                   </TableCell></TableRow>
                 )}
                 {subjects.map((s: any) => (
                   <TableRow key={s.id}>
                     <TableCell className="font-medium">{s.name}</TableCell>
+                    <TableCell>
+                      {subjectLevels(s).length === 0
+                        ? <span className="text-xs text-muted-foreground">Non précisé (tous)</span>
+                        : <div className="flex flex-wrap gap-1">{subjectLevels(s).map((l) => <Badge key={l} variant="secondary">{l}</Badge>)}</div>}
+                    </TableCell>
                     <TableCell className="text-center">{s.coefficient}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon" onClick={() => { setEditing(s); setOpen(true); }}><Pencil className="size-4" /></Button>
@@ -104,7 +127,7 @@ function MatieresPage() {
 }
 
 function SubjectDialog({ editing, onClose }: { editing: any; onClose: () => void }) {
-  const [form, setForm] = useState<any>(editing ?? { name: "", coefficient: 1 });
+  const [form, setForm] = useState<any>(editing ? { ...editing, levels: subjectLevels(editing) } : { name: "", coefficient: 1, levels: [] });
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -113,7 +136,13 @@ function SubjectDialog({ editing, onClose }: { editing: any; onClose: () => void
     const coef = Number(form.coefficient);
     if (!Number.isFinite(coef) || coef <= 0) return toast.error("Coefficient invalide");
     setLoading(true);
-    const payload: any = { name: form.name.trim(), coefficient: coef };
+    const norm = (x: string) => x.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+    const { data: same } = await supabase.from("subjects").select("id, name");
+    if ((same ?? []).some((x: any) => x.id !== editing?.id && norm(x.name) === norm(form.name))) {
+      setLoading(false);
+      return toast.error("Une matière porte déjà ce nom. Modifiez-la plutôt (cochez plusieurs niveaux si elle en couvre plusieurs).");
+    }
+    const payload: any = { name: form.name.trim(), coefficient: coef, levels: normalizeLevels(form.levels ?? []) };
     let error;
     if (editing) {
       ({ error } = await supabase.from("subjects").update(payload).eq("id", editing.id));
@@ -134,6 +163,23 @@ function SubjectDialog({ editing, onClose }: { editing: any; onClose: () => void
       <form onSubmit={submit} className="space-y-3">
         <div><Label>Nom</Label><Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Mathématiques" /></div>
         <div><Label>Coefficient</Label><Input type="number" step="0.5" min="0.5" required value={form.coefficient} onChange={(e) => setForm({ ...form, coefficient: e.target.value })} /></div>
+        <div>
+          <Label>Niveaux où cette matière est enseignée</Label>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {SUBJECT_LEVELS.map((l) => {
+              const on = (form.levels ?? []).includes(l);
+              return (
+                <label key={l} className="flex items-center gap-2 text-sm cursor-pointer">
+                  <Checkbox checked={on} onCheckedChange={(v) => setForm({ ...form, levels: v ? [...(form.levels ?? []), l] : (form.levels ?? []).filter((x: string) => x !== l) })} />
+                  {l}
+                </label>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            Cochez un ou plusieurs niveaux (ex. Collège et Lycée). Sans case cochée, la matière reste proposée à tous les niveaux.
+          </p>
+        </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>Annuler</Button>
           <Button type="submit" disabled={loading}>{editing ? "Enregistrer" : "Ajouter"}</Button>
