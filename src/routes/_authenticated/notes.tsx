@@ -14,7 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Award, Lock } from "lucide-react";
+import { Plus, Award, Lock, Trash2 } from "lucide-react";
+import { DeleteGradeDialog } from "@/components/notes/DeleteGradeDialog";
+import { useRoles } from "@/hooks/useAuth";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SmartEntry } from "@/components/notes/SmartEntry";
 import { toast } from "sonner";
@@ -65,6 +67,9 @@ function ClassicNotesView() {
   const [classId, setClassId] = useState<string>("");
   const { period, setPeriod, list: entryList } = useSelectedPeriod("entry");
   const [open, setOpen] = useState(false);
+  const [toDelete, setToDelete] = useState<{ studentName: string; subject: any; grades: any[] } | null>(null);
+  const { roles } = useRoles();
+  const canDelete = roles.some((r) => ["admin", "directeur", "directeur_etudes", "proviseur"].includes(r));
 
   const { classes } = useScopedClassOptions();
   const { info: planInfo } = usePerStudentPlan();
@@ -170,8 +175,19 @@ function ClassicNotesView() {
                     </TableCell>
                     {subjects.map((s: any) => {
                       if (r.locked) return <TableCell key={s.id} className="text-center text-sm text-muted-foreground">-</TableCell>;
-                      const g = r.grades.find((x: any) => x.subject_id === s.id);
-                      return <TableCell key={s.id} className="text-center text-sm">{g ? Number(g.score).toFixed(1) : <span className="text-muted-foreground">—</span>}</TableCell>;
+                      const cell = r.grades.filter((x: any) => x.subject_id === s.id);
+                      const g = cell[0];
+                      return (
+                        <TableCell key={s.id} className="text-center text-sm">
+                          {g ? Number(g.score).toFixed(1) : <span className="text-muted-foreground">—</span>}
+                          {g && canDelete && (
+                            <button type="button" title="Supprimer une note" className="ml-1 align-middle text-muted-foreground hover:text-destructive"
+                              onClick={() => setToDelete({ studentName: r.student.full_name, subject: s, grades: cell })}>
+                              <Trash2 className="size-3" />
+                            </button>
+                          )}
+                        </TableCell>
+                      );
                     })}
                     <TableCell className="text-center font-bold">
                       {r.locked ? <span className="text-muted-foreground text-sm">Cotisation requise</span> : `${r.avg != null ? r.avg.toFixed(2) : "—"} / ${maxScore}`}
@@ -182,6 +198,18 @@ function ClassicNotesView() {
             </Table>
           </CardContent>
         </Card>
+      )}
+      {toDelete && (
+        <DeleteGradeDialog
+          open
+          onClose={() => setToDelete(null)}
+          onDeleted={() => { setToDelete(null); qc.invalidateQueries({ queryKey: ["grades"] }); qc.invalidateQueries({ queryKey: ["bd-grades"] }); }}
+          studentName={toDelete.studentName}
+          subjectName={toDelete.subject.name}
+          classId={classId}
+          period={period}
+          grades={toDelete.grades}
+        />
       )}
     </div>
   );
