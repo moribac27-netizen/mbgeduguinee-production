@@ -103,8 +103,8 @@ function ResultatsGenerauxPage() {
     [mode, classId, niveau, classById],
   );
   const ranking = useMemo(
-    () => computeRanking(students, grades, reportSubjects(subjects as any[], levelsInScope, grades as any[]), maxScore, weights),
-    [students, grades, subjects, maxScore, weights, levelsInScope],
+    () => computeRanking(students, grades, reportSubjects(subjects as any[], levelsInScope, grades as any[]), maxScore, weights, (st: any) => classById.get(st.class_id)?.level),
+    [students, grades, subjects, maxScore, weights, levelsInScope, classById],
   );
 
   const selectedClassLabel = classId ? classById.get(classId)?.name ?? "" : "";

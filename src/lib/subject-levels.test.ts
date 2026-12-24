@@ -30,3 +30,15 @@ describe("matières par niveau", () => {
     expect(levelsLabel(subs[1])).toBe("Collège, Lycée");
   });
 });
+
+import { levelCoefficient, atLevelCoefficient } from "./subject-levels";
+describe("coefficient par niveau", () => {
+  const m = { id: "m", coefficient: 2, level_coefficients: { "Collège": 3 } };
+  it("niveau défini, sinon coefficient général", () => {
+    expect(levelCoefficient(m, "Collège")).toBe(3);
+    expect(levelCoefficient(m, "Primaire")).toBe(2);
+    expect(levelCoefficient({ coefficient: 2 }, "Collège")).toBe(2);
+    expect(atLevelCoefficient(m, "Primaire")).toBe(m);
+    expect(atLevelCoefficient(m, "Collège").coefficient).toBe(3);
+  });
+});

@@ -12,7 +12,7 @@ import { Plus, Pencil, Trash2, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { SUBJECT_LEVELS, normalizeLevels, subjectLevels } from "@/lib/subject-levels";
+import { SUBJECT_LEVELS, normalizeLevels, subjectLevels, levelCoefficient } from "@/lib/subject-levels";
 import { PRIMARY_SUBJECTS, SECONDARY_SUBJECTS, missingSubjects, type SubjectTemplate } from "@/lib/subject-catalog";
 
 export const Route = createFileRoute("/_authenticated/matieres")({
@@ -108,7 +108,7 @@ function MatieresPage() {
                     <TableCell>
                       {subjectLevels(s).length === 0
                         ? <span className="text-xs text-muted-foreground">Non précisé (tous)</span>
-                        : <div className="flex flex-wrap gap-1">{subjectLevels(s).map((l) => <Badge key={l} variant="secondary">{l}</Badge>)}</div>}
+                        : <div className="flex flex-wrap gap-1">{subjectLevels(s).map((l) => <Badge key={l} variant="secondary">{l}{levelCoefficient(s, l) !== Number(s.coefficient) ? ` · coef ${levelCoefficient(s, l)}` : ""}</Badge>)}</div>}
                     </TableCell>
                     <TableCell className="text-center">{s.coefficient}</TableCell>
                     <TableCell className="text-right">
@@ -127,7 +127,7 @@ function MatieresPage() {
 }
 
 function SubjectDialog({ editing, onClose }: { editing: any; onClose: () => void }) {
-  const [form, setForm] = useState<any>(editing ? { ...editing, levels: subjectLevels(editing) } : { name: "", coefficient: 1, levels: [] });
+  const [form, setForm] = useState<any>(editing ? { ...editing, levels: subjectLevels(editing), level_coefficients: { ...(editing.level_coefficients ?? {}) } } : { name: "", coefficient: 1, levels: [], level_coefficients: {} });
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -143,6 +143,16 @@ function SubjectDialog({ editing, onClose }: { editing: any; onClose: () => void
       return toast.error("Une matière porte déjà ce nom. Modifiez-la plutôt (cochez plusieurs niveaux si elle en couvre plusieurs).");
     }
     const payload: any = { name: form.name.trim(), coefficient: coef, levels: normalizeLevels(form.levels ?? []) };
+    const lc: Record<string, number> = {};
+    for (const l of payload.levels as string[]) {
+      const raw = form.level_coefficients?.[l];
+      if (raw === undefined || raw === "" || raw === null) continue;
+      const v = Number(raw);
+      if (!Number.isFinite(v) || v <= 0) { setLoading(false); return toast.error(`Coefficient invalide pour ${l}`); }
+      if (v !== coef) lc[l] = v;
+    }
+    // N'écrit la colonne que si nécessaire (compatible avant l'exécution de la migration SQL).
+    if (Object.keys(lc).length > 0 || Object.keys(editing?.level_coefficients ?? {}).length > 0) payload.level_coefficients = lc;
     let error;
     if (editing) {
       ({ error } = await supabase.from("subjects").update(payload).eq("id", editing.id));
@@ -165,19 +175,38 @@ function SubjectDialog({ editing, onClose }: { editing: any; onClose: () => void
         <div><Label>Coefficient</Label><Input type="number" step="0.5" min="0.5" required value={form.coefficient} onChange={(e) => setForm({ ...form, coefficient: e.target.value })} /></div>
         <div>
           <Label>Niveaux où cette matière est enseignée</Label>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2 space-y-2">
             {SUBJECT_LEVELS.map((l) => {
               const on = (form.levels ?? []).includes(l);
               return (
-                <label key={l} className="flex items-center gap-2 text-sm cursor-pointer">
-                  <Checkbox checked={on} onCheckedChange={(v) => setForm({ ...form, levels: v ? [...(form.levels ?? []), l] : (form.levels ?? []).filter((x: string) => x !== l) })} />
-                  {l}
-                </label>
+                <div key={l} className="flex items-center justify-between gap-3">
+                  <label className="flex items-center gap-2 text-sm cursor-pointer">
+                    <Checkbox
+                      style={{ borderRadius: 4 }}
+                      className="size-5 rounded"
+                      checked={on}
+                      onCheckedChange={(v) => setForm({ ...form, levels: v ? [...(form.levels ?? []), l] : (form.levels ?? []).filter((x: string) => x !== l) })}
+                    />
+                    {l}
+                  </label>
+                  {on && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      coef
+                      <Input
+                        type="number" step="0.5" min="0.5" className="h-8 w-20"
+                        placeholder={String(form.coefficient || 1)}
+                        value={form.level_coefficients?.[l] ?? ""}
+                        onChange={(e) => setForm({ ...form, level_coefficients: { ...(form.level_coefficients ?? {}), [l]: e.target.value } })}
+                      />
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
           <p className="text-xs text-muted-foreground mt-2">
-            Cochez un ou plusieurs niveaux (ex. Collège et Lycée). Sans case cochée, la matière reste proposée à tous les niveaux.
+            Plusieurs niveaux possibles (ex. Collège et Lycée). Sans niveau coché, la matière reste proposée à tous. Le coefficient d'un niveau
+            est facultatif : vide = coefficient général ci-dessus.
           </p>
         </div>
         <DialogFooter>
