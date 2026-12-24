@@ -10,29 +10,25 @@ import { SchoolSignatureBlock } from "@/components/print/SchoolSignatureBlock";
 import { DocumentFooter, DocumentHeader, DocumentStat, StudentIdentity } from "@/components/documents/DocumentPrimitives";
 import { Button } from "@/components/ui/button";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
+import { overallFromGrades, type EvalWeights } from "@/lib/rankings";
+import { useEvalWeights } from "@/hooks/usePeriods";
 
-function average(rows: any[]) {
+/** Moyenne sur 20, même règle que le bulletin (types d'évaluation pondérés, puis coefficients de matières). */
+function average(rows: any[], weights?: EvalWeights, level?: string | null) {
   if (!rows.length) return null;
-  let total = 0;
-  let weight = 0;
-  for (const r of rows) {
-    const score = Number(r.score);
-    const max = Number(r.max_score || 20);
-    const coefficient = Number(r.subjects?.coefficient || 1);
-    if (!Number.isFinite(score) || !Number.isFinite(max) || max <= 0) continue;
-    total += (score / max) * coefficient;
-    weight += coefficient;
-  }
-  return weight ? (total / weight) * 20 : null;
+  const norm = rows
+    .filter((r) => Number.isFinite(Number(r.score)) && Number(r.max_score || 20) > 0)
+    .map((r) => ({ ...r, score: (Number(r.score) / Number(r.max_score || 20)) * 20 }));
+  return overallFromGrades(norm, weights, level).overall;
 }
 
-function progression(rows: any[]) {
+function progression(rows: any[], weights?: EvalWeights, level?: string | null) {
   const order = ["T1", "T2", "T3", "S1", "S2", "P1", "P2", "P3"];
   const labels = [...new Set(rows.map((r) => String(r.period ?? "")).filter(Boolean))].sort((a, b) => {
     const ai = order.indexOf(a), bi = order.indexOf(b);
     return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
   });
-  return labels.map((period) => ({ period, value: average(rows.filter((r) => r.period === period)) })).filter((x) => x.value != null);
+  return labels.map((period) => ({ period, value: average(rows.filter((r) => r.period === period), weights, level) })).filter((x) => x.value != null);
 }
 
 function LineChart({ points }: { points: { period: string; value: number | null }[] }) {
@@ -65,7 +61,7 @@ export function StudentExitSheet({ studentId }: { studentId: string }) {
     queryFn: async () => {
       const [{ data: student, error: studentError }, { data: grades, error: gradesError }, { data: payment, error: paymentError }] = await Promise.all([
         supabase.from("students").select("*, classes(name, level)").eq("id", studentId).maybeSingle(),
-        supabase.from("grades").select("score,max_score,period,evaluation_type,created_at,subjects(name,coefficient)").eq("student_id", studentId).eq("academic_year", getCurrentAcademicYear()).order("created_at"),
+        supabase.from("grades").select("score,max_score,period,evaluation_type,created_at,subject_id,subjects(name,coefficient,level_coefficients)").eq("student_id", studentId).eq("academic_year", getCurrentAcademicYear()).order("created_at"),
         (supabase as any).from("student_plan_payments").select("status,amount,school_share,reference,receipt_number,validated_at,academic_year").eq("student_id", studentId).eq("academic_year", school?.academic_year ?? "").eq("status", "VALIDATED").maybeSingle(),
       ]);
       if (studentError) throw studentError;
@@ -76,8 +72,10 @@ export function StudentExitSheet({ studentId }: { studentId: string }) {
   });
 
   const ref = useMemo(() => data?.student ? `EXIT-${String(school?.academic_year ?? "").replace(/[^0-9]/g, "")}-${data.student.matricule}` : "", [data?.student, school?.academic_year]);
-  const avg = useMemo(() => average(data?.grades ?? []), [data?.grades]);
-  const points = useMemo(() => progression(data?.grades ?? []), [data?.grades]);
+  const weights = useEvalWeights();
+  const lvl = data?.student?.classes?.level;
+  const avg = useMemo(() => average(data?.grades ?? [], weights, lvl), [data?.grades, weights, lvl]);
+  const points = useMemo(() => progression(data?.grades ?? [], weights, lvl), [data?.grades, weights, lvl]);
   const max = maxScoreForLevel(data?.student?.classes?.level);
   const result = avg == null ? "Résultats indisponibles" : avg >= 10 ? "Admis" : "À reprendre / décision du conseil";
 

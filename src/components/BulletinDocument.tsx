@@ -177,7 +177,7 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
 
       <div className="rounded-xl border border-[color:var(--doc-line,#a7f3d0)] bg-[var(--doc-soft,#ecfdf5)] p-4 text-sm mb-6 print-avoid-break">
         <span className="font-semibold">Décision du conseil de classe : </span>
-        <span className="font-bold">{decision(selected.avg, cls.level, maxScore)}</span>
+        <span className="font-bold">{decision(selected.avg, `${cls.name} ${cls.level}`, maxScore)}</span>
       </div>
 
       <BulletinAnalytics studentId={selected.student.id} classId={classId} maxScore={maxScore} />

@@ -42,3 +42,17 @@ describe("coefficient par niveau", () => {
     expect(atLevelCoefficient(m, "Collège").coefficient).toBe(3);
   });
 });
+
+import { overallFromGrades } from "./rankings";
+describe("moyenne élève (parent/élève/fiches) = règle du bulletin", () => {
+  it("coefficients de matières et types d'évaluation", () => {
+    const g = [
+      { subject_id: "m", period: "T1", evaluation_type: "composition", score: 14, subjects: { name: "Maths", coefficient: 3 } },
+      { subject_id: "m", period: "T1", evaluation_type: "devoir", score: 8, subjects: { name: "Maths", coefficient: 3 } },
+      { subject_id: "e", period: "T1", evaluation_type: "composition", score: 10, subjects: { name: "EPS", coefficient: 1 } },
+    ];
+    const r = overallFromGrades(g, { composition: 2, devoir: 1 });
+    // Maths = (14*2+8)/3 = 12 ; EPS = 10 ; (12*3 + 10*1)/4 = 11.5
+    expect(r.overall).toBeCloseTo(11.5, 5);
+  });
+});
