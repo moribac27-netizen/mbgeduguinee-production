@@ -24,6 +24,8 @@ import { exportPDF, exportExcel, type ExportColumn } from "@/lib/reports";
 import { documentPalette } from "@/lib/school-theme";
 import { logActivity } from "@/lib/audit";
 import { reportSubjects } from "@/lib/subject-levels";
+import { proposeDecision } from "@/lib/decisions";
+import { useDecisionRules, useSavedDecisions } from "@/hooks/useDecisions";
 import { PrintModeSwitch } from "@/components/PrintModeSwitch";
 
 export const Route = createFileRoute("/_authenticated/resultats-generaux")({
@@ -78,6 +80,8 @@ function ResultatsGenerauxPage() {
 
   const periods = useMemo(() => periodsFor(period, periodCfg), [period, periodCfg]);
   const ids = students.map((s: any) => s.id);
+  const decisionRules = useDecisionRules();
+  const savedDecisions = useSavedDecisions(ids, period);
 
   const { data: grades = [] } = useQuery({
     queryKey: ["rg-grades", ids.join(","), periods.join(","), academicYear],
@@ -139,10 +143,10 @@ function ResultatsGenerauxPage() {
           className: cls ? `${cls.name} (${cls.level})` : "—",
           avg: r.avg != null ? r.avg.toFixed(2) : "—",
           mention: appreciation(r.avg, maxScore),
-          statut: decision(r.avg, cls ? `${cls.name} ${cls.level}` : niveau, maxScore),
+          statut: savedDecisions.map.get(r.student.id)?.decision ?? proposeDecision(r.avg, cls ? `${cls.name} ${cls.level}` : niveau, maxScore, decisionRules),
         };
       }),
-    [ranking, classById, maxScore, niveau],
+    [ranking, classById, maxScore, niveau, decisionRules, savedDecisions.map],
   );
 
   function handlePrint() {

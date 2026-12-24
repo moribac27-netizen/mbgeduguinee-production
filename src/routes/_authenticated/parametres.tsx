@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { normalizeWeights, DEFAULT_EVAL_WEIGHTS } from "@/lib/rankings";
+import { normalizeDecisionRules, DEFAULT_DECISION_RULES } from "@/lib/decisions";
 import { normalizeConfig, entryPeriods, windowsFor, type PeriodDates } from "@/lib/periods";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -145,6 +146,9 @@ function SettingsPage() {
               )}
               <div className="md:col-span-2">
                 <EvalWeightsEditor form={form} set={set} />
+              </div>
+              <div className="md:col-span-2">
+                <DecisionRulesEditor form={form} set={set} />
               </div>
               <div className="md:col-span-2">
                 <PeriodDatesEditor form={form} set={set} />
@@ -358,6 +362,35 @@ function EvalWeightsEditor({ form, set }: { form: any; set: (k: string, v: any) 
           <label key={k} className="text-sm space-y-1">
             <span>{l}</span>
             <Input type="number" min={0} max={10} step={0.5} value={w[k]} onChange={(e) => set("evaluation_weights", { ...w, [k]: Math.max(0, Math.min(10, Number(e.target.value) || 0)) })} />
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+function DecisionRulesEditor({ form, set }: { form: any; set: (k: string, v: any) => void }) {
+  const r = normalizeDecisionRules(form.decision_rules);
+  const items: [keyof typeof r, string, string][] = [
+    ["pass", "Passage en classe supérieure", "Moyenne (sur 20) à partir de laquelle l'élève passe. Le primaire et la maternelle (sur 10) sont doublés."],
+    ["conditional", "Passage conditionnel", "En dessous du passage, à partir de cette moyenne : passage conditionnel."],
+    ["felicitations", "Félicitations", "Moyenne à partir de laquelle la mention est donnée."],
+    ["encouragements", "Encouragements", "Moyenne à partir de laquelle la mention est donnée."],
+    ["warning", "Avertissement travail", "En dessous de cette moyenne, l'avertissement est proposé."],
+  ];
+  return (
+    <div className="rounded-lg border p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-sm font-medium">Décision de passage et mentions (sur 20)</div>
+        <Button type="button" variant="outline" size="sm" onClick={() => set("decision_rules", DEFAULT_DECISION_RULES)}>Valeurs usuelles</Button>
+      </div>
+      <p className="text-xs text-muted-foreground">Ces seuils servent à proposer la décision sur le bulletin et les résultats. La direction peut toujours la remplacer sur chaque bulletin. En maternelle, il n'y a jamais de redoublement automatique.</p>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {items.map(([k, l, hint]) => (
+          <label key={k} className="text-sm space-y-1" title={hint}>
+            <span>{l}</span>
+            <Input type="number" min={0} max={20} step={0.25} value={r[k]} onChange={(e) => set("decision_rules", { ...r, [k]: Math.max(0, Math.min(20, Number(e.target.value) || 0)) })} />
           </label>
         ))}
       </div>
