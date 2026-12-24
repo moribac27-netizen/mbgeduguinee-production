@@ -26,6 +26,13 @@ import { Dialog } from "@/components/ui/dialog";
 import { EnrollmentWizard } from "@/components/students/EnrollmentWizard";
 import { ensureNurseryClass } from "@/lib/nursery-class";
 import { toast } from "sonner";
+import { usePeriods, useEvalWeights } from "@/hooks/usePeriods";
+import { periodLabel } from "@/lib/periods";
+import { overallFromGrades } from "@/lib/rankings";
+import { maxScoreForLevel } from "@/lib/grading";
+import { proposeDecision } from "@/lib/decisions";
+import { useDecisionRules } from "@/hooks/useDecisions";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Baby, FileText, Printer, Share2, UserPlus } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/maternelle")({
@@ -77,11 +84,6 @@ const LEVELS = [
   { value: "en_cours", label: "En cours d'acquisition" },
   { value: "a_travailler", label: "À travailler" },
 ];
-const PERIODS = [
-  { value: "Trimestre 1", label: "Trimestre 1" },
-  { value: "Trimestre 2", label: "Trimestre 2" },
-  { value: "Trimestre 3", label: "Trimestre 3" },
-];
 const ATTENDANCE = [
   { value: "present", label: "Présent" },
   { value: "absent", label: "Absent" },
@@ -122,6 +124,8 @@ function levelBadge(v: string) {
 }
 
 function Maternelle() {
+  const { entry: entryPeriods, firstPeriod } = usePeriods();
+  const PERIODS = useMemo(() => entryPeriods.map((p) => ({ value: p.v, label: p.l })), [entryPeriods]);
   const { roles } = useRoles();
   const { isSuperAdmin } = useSuperAdmin();
   const canWrite =
@@ -456,7 +460,7 @@ function Maternelle() {
             fields={[
               { name: "student_id", label: "Enfant", type: "select", options: nurseryOptions, required: true },
               { name: "competency_id", label: "Compétence", type: "select", options: competencyOptions, required: true },
-              { name: "period", label: "Période", type: "select", options: PERIODS, required: true, default: "Trimestre 1" },
+              { name: "period", label: "Période", type: "select", options: PERIODS, required: true, default: firstPeriod },
               { name: "level", label: "Niveau atteint", type: "select", options: LEVELS, required: true, default: "en_cours" },
               { name: "comment", label: "Commentaire", type: "textarea", full: true },
             ]}
@@ -468,12 +472,16 @@ function Maternelle() {
                 render: (r) => r.nursery_competencies?.label ?? "—",
                 exportFormat: (r) => r.nursery_competencies?.label ?? "",
               },
-              { key: "period", label: "Période" },
+              { key: "period", label: "Période", render: (r: any) => periodLabel(r.period), exportFormat: (r: any) => periodLabel(r.period) },
               { key: "level", label: "Niveau", render: (r) => levelBadge(r.level), exportFormat: (r) => label(LEVELS, r.level) },
               { key: "comment", label: "Commentaire", render: (r) => r.comment || "—" },
             ]}
           />
-          <BulletinExportCard pdfMeta={pdfMeta} studentOptions={nurseryOptions} />
+          <p className="mb-3 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
+            Deux façons d'évaluer la Maternelle, au choix de l'école : <b>par appréciations</b> (ci-dessous : acquis / en cours / à travailler),
+            ou <b>par notes sur 10</b> (pages Notes et Bulletins, pour les classes de niveau Maternelle). Le bulletin mixte combine les deux.
+          </p>
+          <BulletinExportCard pdfMeta={pdfMeta} studentOptions={nurseryOptions} periodOptions={PERIODS} />
         </TabsContent>
 
         <TabsContent value="planning" className="mt-4">
@@ -514,9 +522,13 @@ function Maternelle() {
 }
 
 /** A4 — Export du bulletin maternelle (pictogrammes / couleurs, pas de notes chiffrées). */
-function BulletinExportCard({ pdfMeta, studentOptions }: { pdfMeta: any; studentOptions: { value: string; label: string }[] }) {
+function BulletinExportCard({ pdfMeta, studentOptions, periodOptions }: { pdfMeta: any; studentOptions: { value: string; label: string }[]; periodOptions: { value: string; label: string }[] }) {
   const [studentId, setStudentId] = useState("");
-  const [period, setPeriod] = useState("Trimestre 1");
+  const [period, setPeriod] = useState(periodOptions[0]?.value ?? "T1");
+  const [withNotes, setWithNotes] = useState(false);
+  const { expand } = usePeriods();
+  const decisionRules = useDecisionRules();
+  const evalWeights = useEvalWeights();
   const [ayear, setAyear] = useState(getCurrentAcademicYear());
   const { data: knownYears = [] } = useQuery({
     queryKey: ["nursery-eval-years"],
@@ -540,17 +552,39 @@ function BulletinExportCard({ pdfMeta, studentOptions }: { pdfMeta: any; student
       .eq("academic_year", ayear);
     if (error) return fail("Impossible de charger les évaluations.");
     const rows = (data ?? []) as any[];
-    if (rows.length === 0) return fail(`Aucune évaluation pour cette période (${ayear}).`);
+    if (rows.length === 0 && !withNotes) return fail(`Aucune évaluation pour cette période (${ayear}).`);
     const { data: child } = await supabase
       .from("nursery_children" as any)
       .select("nursery_sections(name)")
       .eq("student_id", studentId)
       .maybeSingle();
+    let numeric: any = undefined;
+    if (withNotes) {
+      const { data: st } = await supabase.from("students").select("classes(name, level)").eq("id", studentId).maybeSingle();
+      const cls: any = (st as any)?.classes;
+      const max = maxScoreForLevel(cls?.level);
+      const { data: gr } = await supabase
+        .from("grades")
+        .select("score, period, evaluation_type, subject_id, subjects(name, coefficient, level_coefficients)")
+        .eq("student_id", studentId)
+        .in("period", expand(period))
+        .eq("academic_year", ayear);
+      const grades = (gr ?? []) as any[];
+      const { overall, perSubject } = overallFromGrades(grades, evalWeights, cls?.level);
+      const { data: saved } = await (supabase as any).from("bulletin_decisions").select("decision").eq("student_id", studentId).eq("period", period).eq("academic_year", ayear).maybeSingle();
+      numeric = {
+        max,
+        subjects: perSubject,
+        overall,
+        decision: saved?.decision ?? proposeDecision(overall, `${cls?.name ?? ""} ${cls?.level ?? "Maternelle"}`, max, decisionRules),
+      };
+    }
     const ok = printNurseryBulletin({
+      numeric,
       meta: { ...pdfMeta, academicYear: ayear },
       childName: rows[0]?.students?.full_name ?? studentOptions.find((o) => o.value === studentId)?.label ?? "—",
       sectionName: (child as any)?.nursery_sections?.name ?? null,
-      period,
+      period: periodLabel(period),
       rows,
       win,
     });
@@ -585,10 +619,14 @@ function BulletinExportCard({ pdfMeta, studentOptions }: { pdfMeta: any; student
           <Select value={period} onValueChange={setPeriod}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
-              {PERIODS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+              {periodOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
+        <label className="flex items-center gap-2 text-sm sm:col-span-4 cursor-pointer">
+          <Checkbox checked={withNotes} onCheckedChange={(v) => setWithNotes(!!v)} />
+          Inclure aussi les notes par matière (sur 10) et la décision de passage — bulletin mixte
+        </label>
         <Button onClick={handlePrint} className="gap-2"><Printer className="size-4" /> Imprimer</Button>
       </CardContent>
     </Card>
