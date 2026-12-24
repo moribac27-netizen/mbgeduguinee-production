@@ -10,6 +10,7 @@
  */
 
 import { atLevelCoefficient } from "./subject-levels";
+import { proposeDecision } from "./decisions";
 import { bulletinPeriods, periodLabel as _periodLabel, periodsFor as _periodsFor, type PeriodConfig } from "./periods";
 
 /* ------------------------------------------------------------------ */
@@ -81,13 +82,7 @@ export function appreciation(note: number | null, max: 10 | 20 = 20): string {
 }
 
 export function decision(avg: number | null, level: string, max: 10 | 20 = 20): string {
-  if (avg == null) return "—";
-  const n = max === 10 ? avg * 2 : avg;
-  const isExam = /terminale|3ème|3eme|cm2/i.test(level);
-  if (n >= 10) return "Admis(e) en classe supérieure";
-  if (n >= 8.5) return isExam ? "Autorisé(e) à composer" : "Passage conditionnel";
-  if (n >= 6) return "Redoublement";
-  return "Redoublement ou réorientation (décision du conseil)";
+  return proposeDecision(avg, level, max);
 }
 
 /** Codes de notes à rassembler pour une période ; `cfg` = réglage de l'école. */

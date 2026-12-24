@@ -20,6 +20,9 @@ import {
 } from "@/lib/rankings";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
 import { reportSubjects } from "@/lib/subject-levels";
+import { proposeDecision, mentionFor } from "@/lib/decisions";
+import { useDecisionRules, useCanEditDecision, useSavedDecisions } from "@/hooks/useDecisions";
+import { DecisionBlock } from "@/components/DecisionBlock";
 
 // Ré-exportés pour ne rien casser des imports existants
 // (ex. "@/components/BulletinDocument").{BULLETIN_PERIODS, periodLabel, ...}
@@ -82,6 +85,10 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
     () => computeRanking(students, allGrades, bulletinSubjects, maxScore, weights, () => cls?.level),
     [students, allGrades, bulletinSubjects, maxScore, weights, cls?.level],
   );
+
+  const decisionRules = useDecisionRules();
+  const canEditDecision = useCanEditDecision();
+  const savedDecisions = useSavedDecisions(ids, period);
 
   const selected = withRank.find((r) => r.student.id === studentId);
   const rated = withRank.filter((r) => r.avg != null);
@@ -175,10 +182,14 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
         </div>
       </div>
 
-      <div className="rounded-xl border border-[color:var(--doc-line,#a7f3d0)] bg-[var(--doc-soft,#ecfdf5)] p-4 text-sm mb-6 print-avoid-break">
-        <span className="font-semibold">Décision du conseil de classe : </span>
-        <span className="font-bold">{decision(selected.avg, `${cls.name} ${cls.level}`, maxScore)}</span>
-      </div>
+      <DecisionBlock
+        auto={proposeDecision(selected.avg, `${cls.name} ${cls.level}`, maxScore, decisionRules)}
+        mention={mentionFor(selected.avg, `${cls.name} ${cls.level}`, maxScore, decisionRules)}
+        saved={savedDecisions.map.get(selected.student.id)}
+        canEdit={canEditDecision}
+        onSave={(d, c) => savedDecisions.save(selected.student.id, d, c)}
+        onReset={() => savedDecisions.reset(selected.student.id)}
+      />
 
       <BulletinAnalytics studentId={selected.student.id} classId={classId} maxScore={maxScore} />
 
