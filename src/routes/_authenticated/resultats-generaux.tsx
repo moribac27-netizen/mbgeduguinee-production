@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/resultats-generaux")({
 });
 
 type Mode = "classe" | "niveau";
-type NiveauFilter = "Primaire" | "Collège" | "Lycée" | "Collège+Lycée";
+type NiveauFilter = "Maternelle" | "Primaire" | "Collège" | "Lycée" | "Collège+Lycée";
 
 function ResultatsGenerauxPage() {
   const { school, logoUrl } = useSchool();
@@ -96,7 +96,7 @@ function ResultatsGenerauxPage() {
   // Primaire = /10 partout. Collège, Lycée, et Collège+Lycée fusionnés = /20
   // (même barème, donc aucune conversion nécessaire pour les fusionner).
   const maxScore: 10 | 20 =
-    mode === "classe" ? maxScoreForLevel(classById.get(classId)?.level) : niveau === "Primaire" ? 10 : 20;
+    mode === "classe" ? maxScoreForLevel(classById.get(classId)?.level) : niveau === "Primaire" || niveau === "Maternelle" ? 10 : 20;
 
   const levelsInScope = useMemo(
     () => (mode === "classe" ? [classById.get(classId)?.level] : niveau === "Collège+Lycée" ? ["Collège", "Lycée"] : [niveau]),
@@ -233,6 +233,7 @@ function ResultatsGenerauxPage() {
                 <Select value={niveau} onValueChange={(v) => setNiveau(v as NiveauFilter)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="Maternelle">Maternelle (sur 10)</SelectItem>
                     <SelectItem value="Primaire">Primaire (sur 10)</SelectItem>
                     <SelectItem value="Collège">Collège (sur 20)</SelectItem>
                     <SelectItem value="Lycée">Lycée (sur 20)</SelectItem>
