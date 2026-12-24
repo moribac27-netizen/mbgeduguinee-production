@@ -139,7 +139,7 @@ function ResultatsGenerauxPage() {
           className: cls ? `${cls.name} (${cls.level})` : "—",
           avg: r.avg != null ? r.avg.toFixed(2) : "—",
           mention: appreciation(r.avg, maxScore),
-          statut: decision(r.avg, cls?.level ?? niveau, maxScore),
+          statut: decision(r.avg, cls ? `${cls.name} ${cls.level}` : niveau, maxScore),
         };
       }),
     [ranking, classById, maxScore, niveau],

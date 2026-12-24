@@ -20,6 +20,9 @@ import { Label } from "@/components/ui/label";
 import { useServerFn } from "@tanstack/react-start";
 import { linkAdditionalChild } from "@/lib/access-codes.functions";
 import { toast } from "sonner";
+import { overallFromGrades } from "@/lib/rankings";
+import { useEvalWeights } from "@/hooks/usePeriods";
+import { getCurrentAcademicYear } from "@/lib/academic-year";
 import { useAuth } from "@/hooks/useAuth";
 import { usePerStudentPlan, usePaidStudentIds } from "@/hooks/usePerStudentPlan";
 
@@ -190,14 +193,16 @@ function ChildDetails({ student, isLocked }: { student: any; isLocked: boolean }
   const studentId = student.id;
   const [preview, setPreview] = useState(false);
   const max = maxScoreForLevel(student.classes?.level) as 10 | 20;
+  const evalWeights = useEvalWeights();
 
   const { data: grades = [] } = useQuery({
     queryKey: ["parent-grades", studentId],
     queryFn: async () => {
       const { data } = await supabase
         .from("grades")
-        .select("id, score, period, evaluation_type, created_at, subjects(name, coefficient)")
+        .select("id, score, period, evaluation_type, created_at, subject_id, subjects(name, coefficient, level_coefficients)")
         .eq("student_id", studentId)
+        .eq("academic_year", getCurrentAcademicYear())
         .order("created_at", { ascending: false });
       return data ?? [];
     },
@@ -250,18 +255,9 @@ function ChildDetails({ student, isLocked }: { student: any; isLocked: boolean }
     },
   });
 
-  // Compute weighted average
-  const perSubject = new Map<string, { total: number; coef: number; name: string }>();
-  for (const g of grades) {
-    const name = (g as any).subjects?.name ?? "—";
-    const coef = (g as any).subjects?.coefficient ?? 1;
-    const cur = perSubject.get(name) ?? { total: 0, coef: 0, name };
-    cur.total += Number(g.score) * coef;
-    cur.coef += coef;
-    perSubject.set(name, cur);
-  }
-  const avgList = Array.from(perSubject.values()).map((s) => ({ name: s.name, avg: s.coef ? s.total / s.coef : 0 }));
-  const overall = avgList.length ? avgList.reduce((a, b) => a + b.avg, 0) / avgList.length : 0;
+  // Même règle que le bulletin (pondération par type d'évaluation et par coefficient de matière).
+  const { overall: overallRaw, perSubject: avgList } = overallFromGrades(grades as any[], evalWeights, student.classes?.level);
+  const overall = overallRaw ?? 0;
 
   const absents = attendance.filter((a: any) => a.status === "absent").length;
   const retards = attendance.filter((a: any) => a.status === "retard").length;

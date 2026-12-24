@@ -14,6 +14,9 @@ import { BulletinAnalytics } from "@/components/BulletinAnalytics";
 import { BulletinPreviewDialog } from "@/components/BulletinPreviewDialog";
 import { CotisationCard } from "@/components/CotisationCard";
 import { usePerStudentPlan } from "@/hooks/usePerStudentPlan";
+import { overallFromGrades } from "@/lib/rankings";
+import { useEvalWeights } from "@/hooks/usePeriods";
+import { getCurrentAcademicYear } from "@/lib/academic-year";
 
 export const Route = createFileRoute("/_authenticated/eleve")({
   head: () => ({ meta: [{ title: "Espace Élève — MBGEduGuinée" }] }),
@@ -69,6 +72,7 @@ function StudentDashboard({ student }: { student: any }) {
   const studentId = student.id;
   const [preview, setPreview] = useState(false);
   const max = maxScoreForLevel(student.classes?.level) as 10 | 20;
+  const evalWeights = useEvalWeights();
   const { info: planInfo, loading: planLoading, error: planError } = usePerStudentPlan();
   const { data: planPayment, isLoading: planPaymentLoading, error: planPaymentError } = useQuery({
     queryKey: ["student-plan-payment", studentId, planInfo.academicYear],
@@ -91,7 +95,7 @@ function StudentDashboard({ student }: { student: any }) {
 
   const { data: grades = [], error: gradesError } = useQuery({
     queryKey: ["eleve-grades", studentId],
-    queryFn: async () => (await supabase.from("grades").select("id, score, period, evaluation_type, created_at, subjects(name, coefficient)").eq("student_id", studentId).order("created_at", { ascending: false })).data ?? [],
+    queryFn: async () => (await supabase.from("grades").select("id, score, period, evaluation_type, created_at, subject_id, subjects(name, coefficient, level_coefficients)").eq("student_id", studentId).eq("academic_year", getCurrentAcademicYear()).order("created_at", { ascending: false })).data ?? [],
   });
   const { data: payments = [], error: paymentsError } = useQuery({
     queryKey: ["eleve-payments", studentId],
@@ -115,17 +119,9 @@ function StudentDashboard({ student }: { student: any }) {
     queryFn: async () => (await supabase.from("announcements").select("id, title, content, created_at").order("created_at", { ascending: false }).limit(10)).data ?? [],
   });
 
-  const perSubject = new Map<string, { total: number; coef: number }>();
-  for (const g of grades) {
-    const name = (g as any).subjects?.name ?? "—";
-    const coef = (g as any).subjects?.coefficient ?? 1;
-    const cur = perSubject.get(name) ?? { total: 0, coef: 0 };
-    cur.total += Number(g.score) * coef;
-    cur.coef += coef;
-    perSubject.set(name, cur);
-  }
-  const avgList = Array.from(perSubject.entries()).map(([name, s]) => ({ name, avg: s.coef ? s.total / s.coef : 0 }));
-  const overall = avgList.length ? avgList.reduce((a, b) => a + b.avg, 0) / avgList.length : 0;
+  // Même règle que le bulletin (pondération par type d'évaluation et par coefficient de matière).
+  const { overall: overallRaw, perSubject: avgList } = overallFromGrades(grades as any[], evalWeights, student.classes?.level);
+  const overall = overallRaw ?? 0;
   const absents = attendance.filter((a: any) => a.status === "absent").length;
   const totalPaid = payments.reduce((s: number, p: any) => s + Number(p.amount || 0), 0);
 

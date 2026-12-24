@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { usePeriods } from "@/hooks/usePeriods";
+import { usePeriods, useEvalWeights } from "@/hooks/usePeriods";
+import { overallFromGrades } from "@/lib/rankings";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -779,7 +780,9 @@ function BulletinsReport() {
   const [rows, setRows] = useState<Row[]>([]);
   const [classes, setClasses] = useState<Row[]>([]);
   const [classId, setClassId] = useState<string>("all");
-  const [term, setTerm] = useState<string>("Trimestre 1");
+  const { bulletin: bulletinList, firstPeriod, expand } = usePeriods();
+  const evalWeights = useEvalWeights();
+  const [term, setTerm] = useState<string>(firstPeriod);
   const [loading, setLoading] = useState(false);
   const [excludedCount, setExcludedCount] = useState(0);
 
@@ -795,37 +798,32 @@ function BulletinsReport() {
       setLoading(true);
       const { data, error } = await supabase
         .from("grades")
-        .select("score,max_score,period,student_id,students(full_name,class_id,classes(name,level)),subjects(name,coefficient)")
-        .eq("period", term)
+        .select("score,max_score,period,evaluation_type,subject_id,student_id,students(full_name,class_id,classes(name,level)),subjects(name,coefficient,level_coefficients)")
+        .in("period", expand(term))
         .eq("academic_year", getCurrentAcademicYear());
       if (error) toast.error(error.message);
-      const acc = new Map<string, any>();
+      // Même calcul que le bulletin : moyenne par matière (types d'évaluation pondérés) puis coefficients de matières.
+      const byStudent = new Map<string, any[]>();
       (data || []).forEach((g: any) => {
         if (classId !== "all" && g.students?.class_id !== classId) return;
-        const level = g.students?.classes?.level;
-        const base = maxScoreForLevel(level);
-        const max = Number(g.max_score || base) || base;
-        const coef = Number(g.subjects?.coefficient ?? 1) || 1;
-        const normalized = (Number(g.score || 0) / max) * base;
-        const key = g.student_id;
-        const cur = acc.get(key) ?? {
-          studentId: g.student_id,
-          eleve: g.students?.full_name ?? "—",
-          classe: g.students?.classes?.name ?? "—",
-          base,
-          sum: 0,
-          coefs: 0,
-          count: 0,
-        };
-        cur.sum += normalized * coef;
-        cur.coefs += coef;
-        cur.count += 1;
-        acc.set(key, cur);
+        const a = byStudent.get(g.student_id) ?? [];
+        a.push(g);
+        byStudent.set(g.student_id, a);
       });
-      let list = Array.from(acc.values()).map((r) => ({
-        ...r,
-        moyenne: r.coefs ? Number((r.sum / r.coefs).toFixed(2)) : 0,
-      }));
+      let list = Array.from(byStudent.entries()).flatMap(([studentId, gs]) => {
+        const level = gs[0].students?.classes?.level;
+        const base = maxScoreForLevel(level);
+        const { overall } = overallFromGrades(gs, evalWeights, level);
+        if (overall == null) return [];
+        return [{
+          studentId,
+          eleve: gs[0].students?.full_name ?? "—",
+          classe: gs[0].students?.classes?.name ?? "—",
+          base,
+          count: gs.length,
+          moyenne: Number(overall.toFixed(2)),
+        }];
+      });
 
       let excluded = 0;
       if (planInfo.isPerStudent) {
@@ -835,7 +833,7 @@ function BulletinsReport() {
       }
       setExcludedCount(excluded);
 
-      list.sort((a, b) => b.moyenne - a.moyenne);
+      list.sort((a, b) => b.moyenne / b.base - a.moyenne / a.base);
       setRows(
         list.map((r, i) => ({
           rang: i + 1,
@@ -854,7 +852,7 @@ function BulletinsReport() {
       );
       setLoading(false);
     })();
-  }, [classId, term, planInfo.isPerStudent, isUnlocked]);
+  }, [classId, term, planInfo.isPerStudent, isUnlocked, evalWeights, expand]);
 
   const columns = [
     { key: "rang", label: "Rang" },
@@ -890,9 +888,7 @@ function BulletinsReport() {
             <Select value={term} onValueChange={setTerm}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="Trimestre 1">Trimestre 1</SelectItem>
-                <SelectItem value="Trimestre 2">Trimestre 2</SelectItem>
-                <SelectItem value="Trimestre 3">Trimestre 3</SelectItem>
+                {bulletinList.map((p) => <SelectItem key={p.v} value={p.v}>{p.l}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>

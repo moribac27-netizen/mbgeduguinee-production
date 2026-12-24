@@ -160,3 +160,34 @@ export function computeRanking(
     return { ...r, rank: lastRank };
   });
 }
+
+/**
+ * Moyenne d'un élève à partir de ses seules notes (espaces parent / élève, fiches) : même règle que le
+ * bulletin — moyenne par matière (pondération par type d'évaluation, puis par période), puis moyenne
+ * pondérée par le coefficient de la matière (propre au niveau s'il est défini).
+ * Les notes portent `subjects: { name, coefficient, level_coefficients? }`.
+ */
+export function overallFromGrades(
+  grades: any[],
+  weights?: EvalWeights,
+  level?: string | null,
+): { overall: number | null; perSubject: { name: string; avg: number }[] } {
+  const by = new Map<string, { sub: any; rows: any[] }>();
+  for (const g of grades) {
+    const key = String(g.subject_id ?? g.subjects?.name ?? "—");
+    const cur = by.get(key) ?? { sub: g.subjects ?? { name: "—", coefficient: 1 }, rows: [] };
+    cur.rows.push(g);
+    by.set(key, cur);
+  }
+  let tw = 0, tc = 0;
+  const perSubject: { name: string; avg: number }[] = [];
+  by.forEach(({ sub, rows }) => {
+    const avg = subjectAverage(rows, weights);
+    if (avg == null || !Number.isFinite(avg)) return;
+    const coef = atLevelCoefficient({ coefficient: sub.coefficient ?? 1, level_coefficients: sub.level_coefficients }, level).coefficient;
+    const c = Number(coef);
+    perSubject.push({ name: String(sub.name ?? "—"), avg });
+    if (Number.isFinite(c) && c > 0) { tw += avg * c; tc += c; }
+  });
+  return { overall: tc > 0 ? tw / tc : null, perSubject };
+}
