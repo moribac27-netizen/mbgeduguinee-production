@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Award, Lock, Trash2 } from "lucide-react";
+import { levelCoefficient } from "@/lib/subject-levels";
 import { DeleteGradeDialog } from "@/components/notes/DeleteGradeDialog";
 import { useRoles } from "@/hooks/useAuth";
 import { useSuperAdmin } from "@/hooks/useSuperAdmin";
@@ -102,7 +103,7 @@ function ClassicNotesView() {
   const rows = useMemo(() => {
     const unlocked = students.filter((s: any) => !(planInfo.isPerStudent && !isUnlocked(s.id)));
     // Même calcul que les bulletins (moyenne pondérée par type d'évaluation puis par coefficient).
-    const ranked = new Map(computeRanking(unlocked, grades, subjects, maxScore, weights).map((r) => [r.student.id, { avg: r.avg, rank: r.rank }] as const));
+    const ranked = new Map(computeRanking(unlocked, grades, subjects, maxScore, weights, () => cls?.level).map((r) => [r.student.id, { avg: r.avg, rank: r.rank }] as const));
     return students.map((s: any) => {
       const locked = planInfo.isPerStudent && !isUnlocked(s.id);
       const sg = locked ? [] : grades.filter((g: any) => g.student_id === s.id);
@@ -110,7 +111,7 @@ function ClassicNotesView() {
       const avg = info?.avg ?? null;
       return { student: s, grades: sg, avg, rank: info?.rank ?? null, locked };
     }).sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
-  }, [students, grades, subjects, maxScore, weights, planInfo.isPerStudent, isUnlocked]);
+  }, [students, grades, subjects, maxScore, weights, planInfo.isPerStudent, isUnlocked, cls?.level]);
 
   const selectableStudents = students.filter((s: any) => !isLocked(s.id));
 
@@ -154,7 +155,7 @@ function ClassicNotesView() {
                 <TableRow>
                   <TableHead>Rang</TableHead>
                   <TableHead>Élève</TableHead>
-                  {subjects.map((s: any) => <TableHead key={s.id} className="text-center">{s.name}<div className="text-xs text-muted-foreground font-normal">coef {s.coefficient}</div></TableHead>)}
+                  {subjects.map((s: any) => <TableHead key={s.id} className="text-center">{s.name}<div className="text-xs text-muted-foreground font-normal">coef {levelCoefficient(s, cls?.level)}</div></TableHead>)}
                   <TableHead className="text-center">Moyenne</TableHead>
                 </TableRow>
               </TableHeader>

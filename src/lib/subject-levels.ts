@@ -55,3 +55,23 @@ export function levelsLabel(s: { levels?: string[] | null }): string {
   const l = subjectLevels(s);
   return l.length === 0 || l.length === SUBJECT_LEVELS.length ? "Tous les niveaux" : l.join(", ");
 }
+
+/**
+ * Coefficient par niveau : `level_coefficients` = { "Collège": 3, "Primaire": 2 }.
+ * Absent pour un niveau => coefficient général de la matière (aucun changement pour l'existant).
+ */
+export function levelCoefficient(s: { coefficient?: any; level_coefficients?: any }, level?: string | null): number {
+  const base = Number(s.coefficient);
+  const m = s.level_coefficients;
+  if (level && m && typeof m === "object") {
+    const v = Number((m as Record<string, unknown>)[level]);
+    if (Number.isFinite(v) && v > 0) return v;
+  }
+  return base;
+}
+
+/** Copie de la matière dont `coefficient` est celui du niveau demandé. */
+export function atLevelCoefficient<T extends { coefficient?: any; level_coefficients?: any }>(s: T, level?: string | null): T {
+  const c = levelCoefficient(s, level);
+  return c === Number(s.coefficient) ? s : { ...s, coefficient: c };
+}

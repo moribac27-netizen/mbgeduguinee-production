@@ -9,6 +9,7 @@
  * d'une moyenne ou d'un rang doit importer `computeRanking` d'ici.
  */
 
+import { atLevelCoefficient } from "./subject-levels";
 import { bulletinPeriods, periodLabel as _periodLabel, periodsFor as _periodsFor, type PeriodConfig } from "./periods";
 
 /* ------------------------------------------------------------------ */
@@ -124,13 +125,17 @@ export function computeRanking(
   subjects: any[],
   maxScore: 10 | 20,
   weights?: EvalWeights,
+  levelOf?: (student: any) => string | null | undefined,
 ): RankedStudent[] {
   const computed = students
     .map((s: any) => {
       const sg = grades.filter((g: any) => g.student_id === s.id);
       let totalW = 0;
       let totalC = 0;
-      const perSubject: SubjectAvg[] = subjects.map((sub: any) => {
+      // Coefficient propre au niveau de la classe de l'élève s'il est défini (sinon coefficient général).
+      const lvl = levelOf ? levelOf(s) : s.classes?.level;
+      const perSubject: SubjectAvg[] = subjects.map((rawSub: any) => {
+        const sub = atLevelCoefficient(rawSub, lvl);
         const gs = sg.filter((x: any) => x.subject_id === sub.id);
         const avg = subjectAverage(gs, weights);
         const coef = Number(sub.coefficient);

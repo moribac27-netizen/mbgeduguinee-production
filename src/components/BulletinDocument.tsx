@@ -79,8 +79,8 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
     [subjects, cls?.level, allGrades],
   );
   const withRank = useMemo(
-    () => computeRanking(students, allGrades, bulletinSubjects, maxScore, weights),
-    [students, allGrades, bulletinSubjects, maxScore, weights],
+    () => computeRanking(students, allGrades, bulletinSubjects, maxScore, weights, () => cls?.level),
+    [students, allGrades, bulletinSubjects, maxScore, weights, cls?.level],
   );
 
   const selected = withRank.find((r) => r.student.id === studentId);
