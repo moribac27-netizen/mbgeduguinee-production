@@ -44,11 +44,11 @@ function DirectionEtudesPage() {
   });
   const { data: students = [] } = useQuery({
     queryKey: ["de-students"],
-    queryFn: async () => (await supabase.from("students").select("id, class_id, full_name")).data ?? [],
+    queryFn: async () => (await supabase.from("students").select("id, class_id, full_name, classes(level)")).data ?? [],
   });
   const { data: subjects = [] } = useQuery({
     queryKey: ["de-subjects"],
-    queryFn: async () => (await supabase.from("subjects").select("id, name, coefficient")).data ?? [],
+    queryFn: async () => (await supabase.from("subjects").select("id, name, coefficient, level_coefficients")).data ?? [],
   });
   const { data: grades = [] } = useQuery({
     queryKey: ["de-grades"],

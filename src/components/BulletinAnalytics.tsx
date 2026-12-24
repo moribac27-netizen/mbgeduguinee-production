@@ -15,6 +15,7 @@ import {
 import { TrendingUp, TrendingDown, Minus, Award, Target, BarChart3 } from "lucide-react";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
 import { subjectAverage } from "@/lib/rankings";
+import { levelCoefficient } from "@/lib/subject-levels";
 import { useEvalWeights } from "@/hooks/usePeriods";
 
 const PERIOD_ORDER = ["T1", "T2", "T3", "S1", "S2", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "ANNUAL"];
@@ -39,7 +40,7 @@ interface Props {
 export function BulletinAnalytics({ studentId, classId, maxScore = 20, variant = "print" }: Props) {
   const { data: subjects = [] } = useQuery({
     queryKey: ["ba-subjects"],
-    queryFn: async () => (await supabase.from("subjects").select("id, name, coefficient").order("name")).data ?? [],
+    queryFn: async () => (await supabase.from("subjects").select("id, name, coefficient, level_coefficients").order("name")).data ?? [],
     staleTime: 5 * 60_000,
   });
 
@@ -61,8 +62,13 @@ export function BulletinAnalytics({ studentId, classId, maxScore = 20, variant =
   });
 
   const weights = useEvalWeights();
+  const { data: classLevel } = useQuery({
+    queryKey: ["ba-class-level", classId],
+    enabled: !!classId,
+    queryFn: async () => (await supabase.from("classes").select("level").eq("id", classId).maybeSingle()).data?.level ?? null,
+  });
   const analysis = useMemo(() => {
-    const coefOf = new Map<string, number>(subjects.map((s: any) => [s.id, Number(s.coefficient) || 1]));
+    const coefOf = new Map<string, number>(subjects.map((s: any) => [s.id, levelCoefficient(s, classLevel) || 1]));
     const nameOf = new Map<string, string>(subjects.map((s: any) => [s.id, s.name]));
 
     const periods = Array.from(new Set(grades.map((g: any) => g.period).filter(Boolean))).sort(
@@ -181,7 +187,7 @@ export function BulletinAnalytics({ studentId, classId, maxScore = 20, variant =
     }
 
     return { timeline, filled, last, prev, radar, validated, best, worst, successRate, delta, rankDelta, notes };
-  }, [grades, subjects, ids.join(","), studentId, maxScore, weights]);
+  }, [grades, subjects, ids.join(","), studentId, maxScore, weights, classLevel]);
 
   if (!analysis.filled.length) return null;
 

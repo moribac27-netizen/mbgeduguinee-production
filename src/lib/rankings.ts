@@ -87,7 +87,7 @@ export function decision(avg: number | null, level: string, max: 10 | 20 = 20): 
   if (n >= 10) return "Admis(e) en classe supérieure";
   if (n >= 8.5) return isExam ? "Autorisé(e) à composer" : "Passage conditionnel";
   if (n >= 6) return "Redoublement";
-  return "Exclusion / Réorientation";
+  return "Redoublement ou réorientation (décision du conseil)";
 }
 
 /** Codes de notes à rassembler pour une période ; `cfg` = réglage de l'école. */
