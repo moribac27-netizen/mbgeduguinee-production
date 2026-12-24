@@ -210,7 +210,7 @@ function AnalyseScolairePage() {
   const { data: students = [] } = useQuery({
     queryKey: ["as-students", targetIds.join(",")],
     enabled: targetIds.length > 0,
-    queryFn: async () => (await supabase.from("students").select("*").in("class_id", targetIds).order("full_name")).data ?? [],
+    queryFn: async () => (await supabase.from("students").select("*, classes(level)").in("class_id", targetIds).order("full_name")).data ?? [],
   });
   const ids = students.map((s: any) => s.id);
 
