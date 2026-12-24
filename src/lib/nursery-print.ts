@@ -111,6 +111,8 @@ export function printNurseryBulletin(opts: {
   rows: NurseryEvaluationRow[];
   teacherComment?: string | null;
   win?: Window | null;
+  /** Bulletin mixte : notes par matière (barème `max`), moyenne et décision. */
+  numeric?: { max: number; subjects: { name: string; avg: number }[]; overall: number | null; decision?: string | null };
 }) {
   const { meta, childName, sectionName, period, rows } = opts;
   const reference = `MAT-${new Date().getFullYear()}-${((globalThis.crypto?.randomUUID?.() ?? "00000000-0000-4000-8000-000000000000").replace(/-/g, "").slice(0, 6)).toUpperCase()}`;
@@ -135,6 +137,17 @@ export function printNurseryBulletin(opts: {
     )
     .join("");
 
+  const num = opts.numeric;
+  const numericHtml = num && num.subjects.length
+    ? `<h2>Notes par matière (sur ${num.max})</h2>
+<table><thead><tr><th style="width:70%">Matière</th><th>Moyenne</th></tr></thead><tbody>${num.subjects
+        .map((s) => `<tr><td>${esc(s.name)}</td><td>${s.avg.toFixed(2)} / ${num.max}</td></tr>`)
+        .join("")}<tr><td><b>Moyenne générale</b></td><td><b>${num.overall != null ? num.overall.toFixed(2) : "—"} / ${num.max}</b></td></tr></tbody></table>
+${num.decision ? `<p style="font-size:12px"><b>Décision :</b> ${esc(num.decision)}</p>` : ""}`
+    : num
+      ? `<h2>Notes par matière (sur ${num.max})</h2><p style="font-size:11.5px">Aucune note enregistrée pour cette période.</p>`
+      : "";
+
   const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8" />
 <title>Bulletin maternelle — ${esc(childName)}</title>${styles(meta)}</head><body>
 ${header(meta, "Bulletin maternelle", `${esc(period)} · Généré le ${new Date().toLocaleDateString("fr-FR")}`, reference)}
@@ -143,6 +156,7 @@ ${header(meta, "Bulletin maternelle", `${esc(period)} · Généré le ${new Date
   <div><b>Section</b>${esc(sectionName || "—")}</div>
   <div><b>Période</b>${esc(period)}</div>
 </div>
+${numericHtml}
 ${body || "<p>Aucune évaluation enregistrée pour cette période.</p>"}
 ${opts.teacherComment ? `<h2>Appréciation de la monitrice</h2><p style="font-size:11.5px">${esc(opts.teacherComment)}</p>` : ""}
 <div class="legend">Légende : ★★★ Acquis · ★★☆ En cours d'acquisition · ★☆☆ À travailler</div>
