@@ -32,6 +32,7 @@ import { overallFromGrades } from "@/lib/rankings";
 import { maxScoreForLevel } from "@/lib/grading";
 import { proposeDecision } from "@/lib/decisions";
 import { useDecisionRules } from "@/hooks/useDecisions";
+import { useMaternelleGrading } from "@/hooks/useGradingMode";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Baby, FileText, Printer, Share2, UserPlus } from "lucide-react";
 
@@ -124,6 +125,7 @@ function levelBadge(v: string) {
 }
 
 function Maternelle() {
+  const gradingMode = useMaternelleGrading();
   const { entry: entryPeriods, firstPeriod } = usePeriods();
   const PERIODS = useMemo(() => entryPeriods.map((p) => ({ value: p.v, label: p.l })), [entryPeriods]);
   const { roles } = useRoles();
@@ -270,8 +272,8 @@ function Maternelle() {
           <TabsTrigger value="sections">Sections</TabsTrigger>
           <TabsTrigger value="enfants">Fiches enfants</TabsTrigger>
           <TabsTrigger value="suivi">Suivi quotidien</TabsTrigger>
-          <TabsTrigger value="competences">Compétences</TabsTrigger>
-          <TabsTrigger value="evaluations">Évaluations</TabsTrigger>
+          {gradingMode !== "notes" && <TabsTrigger value="competences">Compétences</TabsTrigger>}
+          {gradingMode !== "notes" && <TabsTrigger value="evaluations">Évaluations</TabsTrigger>}
           <TabsTrigger value="planning">Emploi du temps</TabsTrigger>
         </TabsList>
 
@@ -417,6 +419,7 @@ function Maternelle() {
         </TabsContent>
 
 
+        {gradingMode !== "notes" && (
         <TabsContent value="competences" className="mt-4">
           {canWrite && competencies.length === 0 && <SeedCompetenciesCard />}
           <CrudSection
@@ -445,6 +448,8 @@ function Maternelle() {
           />
         </TabsContent>
 
+        )}
+        {gradingMode !== "notes" && (
         <TabsContent value="evaluations" className="mt-4">
           <CrudSection
             table="nursery_evaluations"
@@ -484,6 +489,7 @@ function Maternelle() {
           <BulletinExportCard pdfMeta={pdfMeta} studentOptions={nurseryOptions} periodOptions={PERIODS} />
         </TabsContent>
 
+        )}
         <TabsContent value="planning" className="mt-4">
           <CrudSection
             table="nursery_schedule_slots"
@@ -526,6 +532,7 @@ function BulletinExportCard({ pdfMeta, studentOptions, periodOptions }: { pdfMet
   const [studentId, setStudentId] = useState("");
   const [period, setPeriod] = useState(periodOptions[0]?.value ?? "T1");
   const [withNotes, setWithNotes] = useState(false);
+  const gradingModeForCard = useMaternelleGrading();
   const { expand } = usePeriods();
   const decisionRules = useDecisionRules();
   const evalWeights = useEvalWeights();
@@ -571,12 +578,11 @@ function BulletinExportCard({ pdfMeta, studentOptions, periodOptions }: { pdfMet
         .eq("academic_year", ayear);
       const grades = (gr ?? []) as any[];
       const { overall, perSubject } = overallFromGrades(grades, evalWeights, cls?.level);
-      const { data: saved } = await (supabase as any).from("bulletin_decisions").select("decision").eq("student_id", studentId).eq("period", period).eq("academic_year", ayear).maybeSingle();
       numeric = {
         max,
         subjects: perSubject,
         overall,
-        decision: saved?.decision ?? proposeDecision(overall, `${cls?.name ?? ""} ${cls?.level ?? "Maternelle"}`, max, decisionRules),
+        decision: proposeDecision(overall, `${cls?.name ?? ""} ${cls?.level ?? "Maternelle"}`, max, decisionRules),
       };
     }
     const ok = printNurseryBulletin({
@@ -623,10 +629,12 @@ function BulletinExportCard({ pdfMeta, studentOptions, periodOptions }: { pdfMet
             </SelectContent>
           </Select>
         </div>
+        {gradingModeForCard === "both" && (
         <label className="flex items-center gap-2 text-sm sm:col-span-4 cursor-pointer">
           <Checkbox checked={withNotes} onCheckedChange={(v) => setWithNotes(!!v)} />
           Inclure aussi les notes par matière (sur 10) et la décision de passage — bulletin mixte
         </label>
+        )}
         <Button onClick={handlePrint} className="gap-2"><Printer className="size-4" /> Imprimer</Button>
       </CardContent>
     </Card>

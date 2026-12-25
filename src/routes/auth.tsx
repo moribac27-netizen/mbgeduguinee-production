@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { registerSchool } from "@/lib/school-signup.functions";
+import { GradingModeChoice } from "@/components/GradingModeChoice";
 import { redeemAccessCodeAndSignUp } from "@/lib/access-codes.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ import { SignupOfferGate } from "@/components/SignupOfferGate";
 import { clearSignupOfferCode, readSignupOfferCode, readSignupOfferSnapshot, resolveSignupOffer } from "@/lib/signup-offer";
 
 
-const emptySignUp = { email: "", password: "", fullName: "", phone: "", schoolName: "", schoolAddress: "", schoolPhone: "" };
+const emptySignUp = { email: "", password: "", fullName: "", phone: "", schoolName: "", schoolAddress: "", schoolPhone: "", maternelleGrading: "" as "" | "notes" | "appreciations" };
 const emptyFamilySignUp = { code: "", email: "", password: "", fullName: "", phone: "", asRole: "parent" as "parent" | "eleve" };
 
 // Validation du format du code : XXXXX-XXXXX
@@ -218,6 +219,7 @@ function AuthPage() {
           schoolName: signUp.schoolName.trim(),
           schoolAddress: signUp.schoolAddress.trim() || null,
           schoolPhone: signUp.schoolPhone.trim() || null,
+          maternelleGrading: signUp.maternelleGrading || undefined,
           offerCode: signupOffer.code,
           expectedPrice: signupOffer.flat ? signupOffer.flat.monthlyPrice : signupOffer.price,
           trap,
@@ -425,6 +427,7 @@ function AuthPage() {
                     <div><Label>Nom de l'établissement *</Label><Input required value={signUp.schoolName} onChange={(e) => setSignUp({ ...signUp, schoolName: e.target.value })} placeholder="Ex : École Les Palmiers" /></div>
                     <div><Label>Adresse</Label><Input value={signUp.schoolAddress} onChange={(e) => setSignUp({ ...signUp, schoolAddress: e.target.value })} placeholder="Ville, quartier" /></div>
                     <div><Label>Téléphone de l'établissement</Label><Input value={signUp.schoolPhone} onChange={(e) => setSignUp({ ...signUp, schoolPhone: e.target.value })} placeholder="+224..." /></div>
+<GradingModeChoice value={signUp.maternelleGrading} onChange={(v) => setSignUp({ ...signUp, maternelleGrading: v })} />
                     <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground pt-2">Administrateur</div>
                     <div><Label>Nom complet *</Label><Input required value={signUp.fullName} onChange={(e) => setSignUp({ ...signUp, fullName: e.target.value })} /></div>
                     <div><Label>Téléphone</Label><Input value={signUp.phone} onChange={(e) => setSignUp({ ...signUp, phone: e.target.value })} placeholder="+224..." /></div>
@@ -528,6 +531,7 @@ function AuthPage() {
                                 <div><Label>Nom de l'établissement *</Label><Input required value={signUp.schoolName} onChange={(e) => setSignUp({ ...signUp, schoolName: e.target.value })} placeholder="Ex : École Les Palmiers" /></div>
                                 <div><Label>Adresse</Label><Input value={signUp.schoolAddress} onChange={(e) => setSignUp({ ...signUp, schoolAddress: e.target.value })} placeholder="Ville, quartier" /></div>
                                 <div><Label>Téléphone de l'établissement</Label><Input value={signUp.schoolPhone} onChange={(e) => setSignUp({ ...signUp, schoolPhone: e.target.value })} placeholder="+224..." /></div>
+<GradingModeChoice value={signUp.maternelleGrading} onChange={(v) => setSignUp({ ...signUp, maternelleGrading: v })} />
                                 <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground pt-2">Administrateur</div>
                                 <div><Label>Nom complet *</Label><Input required value={signUp.fullName} onChange={(e) => setSignUp({ ...signUp, fullName: e.target.value })} /></div>
                                 <div><Label>Téléphone</Label><Input value={signUp.phone} onChange={(e) => setSignUp({ ...signUp, phone: e.target.value })} placeholder="+224..." /></div>

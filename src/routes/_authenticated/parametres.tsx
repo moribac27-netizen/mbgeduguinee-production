@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { normalizeWeights, DEFAULT_EVAL_WEIGHTS } from "@/lib/rankings";
 import { normalizeDecisionRules, DEFAULT_DECISION_RULES } from "@/lib/decisions";
+import { normalizeGradingMode, GRADING_MODE_LABELS } from "@/lib/grading-mode";
 import { normalizeConfig, entryPeriods, windowsFor, type PeriodDates } from "@/lib/periods";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -146,6 +147,9 @@ function SettingsPage() {
               )}
               <div className="md:col-span-2">
                 <EvalWeightsEditor form={form} set={set} />
+              </div>
+              <div className="md:col-span-2">
+                <MaternelleGradingEditor form={form} set={set} />
               </div>
               <div className="md:col-span-2">
                 <DecisionRulesEditor form={form} set={set} />
@@ -373,8 +377,7 @@ function EvalWeightsEditor({ form, set }: { form: any; set: (k: string, v: any) 
 function DecisionRulesEditor({ form, set }: { form: any; set: (k: string, v: any) => void }) {
   const r = normalizeDecisionRules(form.decision_rules);
   const items: [keyof typeof r, string, string][] = [
-    ["pass", "Passage en classe supérieure", "Moyenne (sur 20) à partir de laquelle l'élève passe. Le primaire et la maternelle (sur 10) sont doublés."],
-    ["conditional", "Passage conditionnel", "En dessous du passage, à partir de cette moyenne : passage conditionnel."],
+    ["pass", "Admission en classe supérieure", "Moyenne (sur 20) à partir de laquelle l'élève est admis. Le primaire et la maternelle (sur 10) sont doublés."],
     ["felicitations", "Félicitations", "Moyenne à partir de laquelle la mention est donnée."],
     ["encouragements", "Encouragements", "Moyenne à partir de laquelle la mention est donnée."],
     ["warning", "Avertissement travail", "En dessous de cette moyenne, l'avertissement est proposé."],
@@ -385,8 +388,8 @@ function DecisionRulesEditor({ form, set }: { form: any; set: (k: string, v: any
         <div className="text-sm font-medium">Décision de passage et mentions (sur 20)</div>
         <Button type="button" variant="outline" size="sm" onClick={() => set("decision_rules", DEFAULT_DECISION_RULES)}>Valeurs usuelles</Button>
       </div>
-      <p className="text-xs text-muted-foreground">Ces seuils servent à proposer la décision sur le bulletin et les résultats. La direction peut toujours la remplacer sur chaque bulletin. En maternelle, il n'y a jamais de redoublement automatique.</p>
-      <div className="grid gap-2 sm:grid-cols-3">
+      <p className="text-xs text-muted-foreground">Le logiciel décide seul de l'admission de chaque élève selon sa moyenne : admis à partir du seuil, sinon non admis (redoublement). Même règle pour tous les élèves de l'école. En maternelle, un élève sous le seuil est « maintenu en section ».</p>
+      <div className="grid gap-2 sm:grid-cols-4">
         {items.map(([k, l, hint]) => (
           <label key={k} className="text-sm space-y-1" title={hint}>
             <span>{l}</span>
@@ -394,6 +397,27 @@ function DecisionRulesEditor({ form, set }: { form: any; set: (k: string, v: any
           </label>
         ))}
       </div>
+    </div>
+  );
+}
+
+function MaternelleGradingEditor({ form, set }: { form: any; set: (k: string, v: any) => void }) {
+  const mode = normalizeGradingMode(form.maternelle_grading);
+  return (
+    <div className="rounded-lg border p-3 space-y-2">
+      <div className="text-sm font-medium">Évaluation de la Maternelle</div>
+      <p className="text-xs text-muted-foreground">
+        Choisissez comment votre école évalue les enfants de la Maternelle. Par notes : saisie par matière sur 10, comme les autres niveaux.
+        Par appréciations : compétences acquises / en cours / à travailler, sans note chiffrée. Les notes déjà saisies ne sont jamais supprimées.
+      </p>
+      <Select value={mode} onValueChange={(v) => set("maternelle_grading", v)}>
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {(Object.keys(GRADING_MODE_LABELS) as (keyof typeof GRADING_MODE_LABELS)[]).map((k) => (
+            <SelectItem key={k} value={k}>{GRADING_MODE_LABELS[k]}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

@@ -10,6 +10,8 @@ const schema = z.object({
   schoolName: z.string().min(1),
   schoolAddress: z.string().optional().nullable(),
   schoolPhone: z.string().optional().nullable(),
+  // Mode d'évaluation de la Maternelle choisi à l'inscription (par défaut : les deux).
+  maternelleGrading: z.enum(["notes", "appreciations"]).optional(),
   // Offre choisie à l'étape « Choix de l'offre » : obligatoire, vérifiée côté serveur.
   offerCode: z.string().trim().min(1).max(64),
   // Prix affiché à l'utilisateur (mensuel pour un forfait, annuel par élève sinon). Jamais utilisé comme prix : sert uniquement
@@ -84,6 +86,7 @@ export const registerSchool = createServerFn({ method: "POST" })
         address: data.schoolAddress ?? null,
         phone: data.schoolPhone ?? null,
         email: data.email,
+        ...(data.maternelleGrading ? { maternelle_grading: data.maternelleGrading } : {}),
       })
       .select("id")
       .single();

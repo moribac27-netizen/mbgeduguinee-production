@@ -25,7 +25,9 @@ import { documentPalette } from "@/lib/school-theme";
 import { logActivity } from "@/lib/audit";
 import { reportSubjects } from "@/lib/subject-levels";
 import { proposeDecision } from "@/lib/decisions";
-import { useDecisionRules, useSavedDecisions } from "@/hooks/useDecisions";
+import { useDecisionRules } from "@/hooks/useDecisions";
+import { useMaternelleGrading } from "@/hooks/useGradingMode";
+import { classAllowsNumericGrades } from "@/lib/grading-mode";
 import { PrintModeSwitch } from "@/components/PrintModeSwitch";
 
 export const Route = createFileRoute("/_authenticated/resultats-generaux")({
@@ -52,10 +54,12 @@ function ResultatsGenerauxPage() {
   const [classId, setClassId] = useState("");
   const [niveau, setNiveau] = useState<NiveauFilter>("Primaire");
 
-  const { data: classes = [] } = useQuery({
+  const gradingMode = useMaternelleGrading();
+  const { data: allClasses = [] } = useQuery({
     queryKey: ["rg-classes"],
     queryFn: async () => (await supabase.from("classes").select("*").order("name")).data ?? [],
   });
+  const classes = useMemo(() => allClasses.filter((c: any) => classAllowsNumericGrades(c.level, gradingMode)), [allClasses, gradingMode]);
 
   const classById = useMemo(() => new Map(classes.map((c: any) => [c.id, c])), [classes]);
 
@@ -81,7 +85,6 @@ function ResultatsGenerauxPage() {
   const periods = useMemo(() => periodsFor(period, periodCfg), [period, periodCfg]);
   const ids = students.map((s: any) => s.id);
   const decisionRules = useDecisionRules();
-  const savedDecisions = useSavedDecisions(ids, period);
 
   const { data: grades = [] } = useQuery({
     queryKey: ["rg-grades", ids.join(","), periods.join(","), academicYear],
@@ -143,10 +146,10 @@ function ResultatsGenerauxPage() {
           className: cls ? `${cls.name} (${cls.level})` : "—",
           avg: r.avg != null ? r.avg.toFixed(2) : "—",
           mention: appreciation(r.avg, maxScore),
-          statut: savedDecisions.map.get(r.student.id)?.decision ?? proposeDecision(r.avg, cls ? `${cls.name} ${cls.level}` : niveau, maxScore, decisionRules),
+          statut: proposeDecision(r.avg, cls ? `${cls.name} ${cls.level}` : niveau, maxScore, decisionRules),
         };
       }),
-    [ranking, classById, maxScore, niveau, decisionRules, savedDecisions.map],
+    [ranking, classById, maxScore, niveau, decisionRules],
   );
 
   function handlePrint() {
@@ -237,7 +240,7 @@ function ResultatsGenerauxPage() {
                 <Select value={niveau} onValueChange={(v) => setNiveau(v as NiveauFilter)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Maternelle">Maternelle (sur 10)</SelectItem>
+                    {gradingMode !== "appreciations" && <SelectItem value="Maternelle">Maternelle (sur 10)</SelectItem>}
                     <SelectItem value="Primaire">Primaire (sur 10)</SelectItem>
                     <SelectItem value="Collège">Collège (sur 20)</SelectItem>
                     <SelectItem value="Lycée">Lycée (sur 20)</SelectItem>

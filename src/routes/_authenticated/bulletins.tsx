@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSelectedPeriod } from "@/hooks/usePeriods";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { BulletinDocument, BULLETIN_PERIODS, periodLabel } from "@/components/Bu
 import { BulletinPreviewDialog } from "@/components/BulletinPreviewDialog";
 import { logActivity } from "@/lib/audit";
 import { useScopedClassOptions, useSeesAllSubjects } from "@/hooks/useOptions";
+import { useMaternelleGrading } from "@/hooks/useGradingMode";
+import { classAllowsNumericGrades } from "@/lib/grading-mode";
 import { usePerStudentPlan, usePaidStudentIds } from "@/hooks/usePerStudentPlan";
 import { printWhenReady } from "@/lib/print-ready";
 import { PrintModeSwitch } from "@/components/PrintModeSwitch";
@@ -30,7 +32,9 @@ function BulletinsPage() {
   const { info: planInfo } = usePerStudentPlan();
   const { paidIds, isUnlocked } = usePaidStudentIds(planInfo.schoolId, planInfo.academicYear, planInfo.isPerStudent);
 
-  const { classes } = useScopedClassOptions();
+  const { classes: allClasses } = useScopedClassOptions();
+  const gradingMode = useMaternelleGrading();
+  const classes = useMemo(() => allClasses.filter((c: any) => classAllowsNumericGrades(c.level, gradingMode)), [allClasses, gradingMode]);
   const seesAll = useSeesAllSubjects(classId);
   const { data: students = [] } = useQuery({
     queryKey: ["students-class", classId],
