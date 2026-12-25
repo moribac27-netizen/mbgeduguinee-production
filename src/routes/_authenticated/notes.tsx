@@ -24,6 +24,8 @@ import { SmartEntry } from "@/components/notes/SmartEntry";
 import { toast } from "sonner";
 import { maxScoreForLevel } from "@/lib/grading";
 import { useScopedClassOptions, useScopedSubjects } from "@/hooks/useOptions";
+import { useMaternelleGrading } from "@/hooks/useGradingMode";
+import { classAllowsNumericGrades } from "@/lib/grading-mode";
 import { usePerStudentPlan, usePaidStudentIds } from "@/hooks/usePerStudentPlan";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
 
@@ -74,7 +76,9 @@ function ClassicNotesView() {
   const { isSuperAdmin } = useSuperAdmin();
   const canDelete = isSuperAdmin || roles.some((r) => ["admin", "directeur", "directeur_etudes", "proviseur"].includes(r));
 
-  const { classes } = useScopedClassOptions();
+  const { classes: allClasses } = useScopedClassOptions();
+  const gradingMode = useMaternelleGrading();
+  const classes = useMemo(() => allClasses.filter((c: any) => classAllowsNumericGrades(c.level, gradingMode)), [allClasses, gradingMode]);
   const { info: planInfo } = usePerStudentPlan();
   const { isUnlocked } = usePaidStudentIds(planInfo.schoolId, planInfo.academicYear, planInfo.isPerStudent);
 

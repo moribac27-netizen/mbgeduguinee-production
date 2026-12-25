@@ -1,28 +1,29 @@
 import { describe, it, expect } from "vitest";
 import { proposeDecision, mentionFor, normalizeDecisionRules } from "./decisions";
 
-describe("décision de passage par niveau", () => {
-  it("maternelle : jamais de redoublement automatique", () => {
-    expect(proposeDecision(6, "PS Maternelle", 10)).toBe("Passe en classe supérieure");
-    expect(proposeDecision(3, "PS Maternelle", 10)).toMatch(/Suivi renforcé/);
+describe("décision d'admission tranchée par le logiciel", () => {
+  it("maternelle (/10)", () => {
+    expect(proposeDecision(5, "PS Maternelle", 10)).toBe("Admis(e) en classe supérieure");
+    expect(proposeDecision(4.9, "PS Maternelle", 10)).toBe("Maintien en section");
   });
-  it("primaire /10 = seuils doublés", () => {
+  it("primaire /10 = seuil doublé", () => {
     expect(proposeDecision(5, "CE1 Primaire", 10)).toBe("Admis(e) en classe supérieure");
-    expect(proposeDecision(4.25, "CE1 Primaire", 10)).toBe("Passage conditionnel");
-    expect(proposeDecision(3, "CE1 Primaire", 10)).toMatch(/Redoublement/);
+    expect(proposeDecision(4.5, "CE1 Primaire", 10)).toMatch(/redouble/);
   });
   it("classe d'examen", () => {
-    expect(proposeDecision(11, "3ème A Collège", 20)).toBe("Autorisé(e) à composer");
-    expect(proposeDecision(5, "Terminale Lycée", 20)).toBe("Décision du conseil de classe");
-    expect(proposeDecision(5, "CM2 Primaire", 10)).toBe("Autorisé(e) à composer");
+    expect(proposeDecision(10, "3ème A Collège", 20)).toBe("Admis(e) — autorisé(e) à composer");
+    expect(proposeDecision(9.99, "Terminale Lycée", 20)).toMatch(/redouble/);
+    expect(proposeDecision(5, "CM2 Primaire", 10)).toBe("Admis(e) — autorisé(e) à composer");
   });
-  it("mentions et seuils réglables", () => {
+  it("sans moyenne : aucune décision", () => {
+    expect(proposeDecision(null, "7ème Collège")).toBe("—");
+  });
+  it("mentions et seuil réglable", () => {
     expect(mentionFor(15, "7ème Collège")).toBe("Félicitations");
     expect(mentionFor(13, "7ème Collège")).toBe("Encouragements");
     expect(mentionFor(7, "7ème Collège")).toBe("Avertissement travail");
     expect(mentionFor(10, "7ème Collège")).toBeNull();
     expect(mentionFor(15, "PS Maternelle", 10)).toBeNull();
     expect(proposeDecision(9, "7ème Collège", 20, normalizeDecisionRules({ pass: 9 }))).toBe("Admis(e) en classe supérieure");
-    expect(normalizeDecisionRules({ pass: 5, conditional: 9 }).conditional).toBe(5);
   });
 });
