@@ -16,6 +16,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { subjectAppliesToLevel } from "@/lib/subject-levels";
 import { Plus, Trash2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { useSchool } from "@/hooks/useSchool";
@@ -58,7 +59,7 @@ function AssignmentsPage() {
   });
   const { data: subjects = [] } = useQuery({
     queryKey: ["subjects"],
-    queryFn: async () => (await supabase.from("subjects").select("id, name").order("name")).data ?? [],
+    queryFn: async () => (await supabase.from("subjects").select("*").order("name")).data ?? [],
   });
   const { data: rows = [] } = useQuery({
     queryKey: ["tca"],
@@ -217,6 +218,11 @@ function AssignmentDialog({
   const teacher = teachers.find((t) => t.id === teacherId);
   const titular = !!teacher && isTitularType(teacher.teacher_type);
   const classOptions = teacher ? classesForTeacherType(teacher.teacher_type, classes) : classes;
+  // Matières proposées : celles enseignées au niveau des classes cochées (toutes si aucune classe n'est cochée).
+  const levelsSelected = classes.filter((c) => classIds.includes(c.id)).map((c) => c.level);
+  const visibleSubjects = subjects.filter(
+    (s) => levelsSelected.length === 0 || levelsSelected.some((l) => subjectAppliesToLevel(s, l)) || subjectIds.includes(s.id),
+  );
 
   // Reset when opening
   useMemo(() => {
@@ -354,7 +360,7 @@ function AssignmentDialog({
           <div>
             <Label>Matières <span className="text-xs text-muted-foreground">(vide = toutes)</span></Label>
             <div className="grid grid-cols-3 gap-2 mt-2 max-h-48 overflow-y-auto p-2 border rounded">
-              {subjects.map((s) => (
+              {visibleSubjects.map((s) => (
                 <label key={s.id} className="flex items-center gap-2 text-sm">
                   <Input
                     type="checkbox"
@@ -366,6 +372,7 @@ function AssignmentDialog({
                   <span>{s.name}</span>
                 </label>
               ))}
+              {visibleSubjects.length === 0 && <p className="col-span-3 text-xs text-muted-foreground">Aucune matière enseignée au niveau de cette classe. Rattachez des matières à ce niveau dans la page Matières.</p>}
             </div>
           </div>
           )}
