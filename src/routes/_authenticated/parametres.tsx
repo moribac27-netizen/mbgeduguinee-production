@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { Upload, Save, ImageIcon, Loader2 } from "lucide-react";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
 import { IdentiteVisuelle } from "@/components/IdentiteVisuelle";
+import { logActivity } from "@/lib/audit";
 
 export const Route = createFileRoute("/_authenticated/parametres")({
   head: () => ({ meta: [{ title: "Paramètres — MBGEduGuinée" }] }),
@@ -57,6 +58,25 @@ function SettingsPage() {
     const { error } = await supabase.from("schools").update(patch).eq("id", id);
     setSaving(false);
     if (error) return toast.error(error.message);
+    // Journal d'activité : réglages qui changent les notes, bulletins et décisions (avant / après).
+    const tracked: [string, string, (v: any) => unknown][] = [
+      ["maternelle_grading", "Mode d'évaluation de la Maternelle", normalizeGradingMode],
+      ["decision_rules", "Seuils d'admission et mentions", normalizeDecisionRules],
+      ["evaluation_weights", "Poids des évaluations", normalizeWeights],
+    ];
+    for (const [key, label, norm] of tracked) {
+      const before = JSON.stringify(norm((school as any)?.[key]));
+      const after = JSON.stringify(norm(patch[key]));
+      if (before !== after) {
+        void logActivity({
+          action: "update",
+          entity_type: "school_settings",
+          entity_id: id,
+          entity_label: label,
+          metadata: { reglage: key, avant: JSON.parse(before), apres: JSON.parse(after) },
+        });
+      }
+    }
     toast.success("Paramètres enregistrés");
     qc.invalidateQueries({ queryKey: ["my-school"] });
     qc.invalidateQueries({ queryKey: ["current-school-info"] });
