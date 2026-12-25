@@ -30,7 +30,7 @@ import { usePeriods, useEvalWeights } from "@/hooks/usePeriods";
 import { periodLabel } from "@/lib/periods";
 import { overallFromGrades } from "@/lib/rankings";
 import { maxScoreForLevel } from "@/lib/grading";
-import { proposeDecision } from "@/lib/decisions";
+import { decisionForPeriod } from "@/lib/decisions";
 import { useDecisionRules } from "@/hooks/useDecisions";
 import { useMaternelleGrading } from "@/hooks/useGradingMode";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -582,7 +582,7 @@ function BulletinExportCard({ pdfMeta, studentOptions, periodOptions }: { pdfMet
         max,
         subjects: perSubject,
         overall,
-        decision: proposeDecision(overall, `${cls?.name ?? ""} ${cls?.level ?? "Maternelle"}`, max, decisionRules),
+        decision: decisionForPeriod(period, overall, `${cls?.name ?? ""} ${cls?.level ?? "Maternelle"}`, max, decisionRules),
       };
     }
     const ok = printNurseryBulletin({

@@ -20,7 +20,7 @@ import {
 } from "@/lib/rankings";
 import { getCurrentAcademicYear } from "@/lib/academic-year";
 import { reportSubjects } from "@/lib/subject-levels";
-import { proposeDecision, mentionFor } from "@/lib/decisions";
+import { decisionForPeriod, mentionFor } from "@/lib/decisions";
 import { useDecisionRules } from "@/hooks/useDecisions";
 
 // Ré-exportés pour ne rien casser des imports existants
@@ -181,7 +181,7 @@ export function BulletinDocument({ studentId, classId, period, paged = false }: 
 
       <div className="rounded-xl border border-[color:var(--doc-line,#a7f3d0)] bg-[var(--doc-soft,#ecfdf5)] p-4 text-sm mb-6 print-avoid-break">
         <span className="font-semibold">Décision : </span>
-        <span className="font-bold">{proposeDecision(selected.avg, `${cls.name} ${cls.level}`, maxScore, decisionRules)}</span>
+        <span className="font-bold">{decisionForPeriod(period, selected.avg, `${cls.name} ${cls.level}`, maxScore, decisionRules)}</span>
         {mentionFor(selected.avg, `${cls.name} ${cls.level}`, maxScore, decisionRules) && (
           <span className="ml-3 rounded-full border border-[color:var(--doc-line,#a7f3d0)] bg-white px-2 py-0.5 text-xs font-semibold">
             {mentionFor(selected.avg, `${cls.name} ${cls.level}`, maxScore, decisionRules)}

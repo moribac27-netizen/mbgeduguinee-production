@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { proposeDecision, mentionFor, normalizeDecisionRules } from "./decisions";
+import { proposeDecision, decisionForPeriod, mentionFor, normalizeDecisionRules } from "./decisions";
 
 describe("décision d'admission tranchée par le logiciel", () => {
   it("maternelle (/10)", () => {
@@ -25,5 +25,14 @@ describe("décision d'admission tranchée par le logiciel", () => {
     expect(mentionFor(10, "7ème Collège")).toBeNull();
     expect(mentionFor(15, "PS Maternelle", 10)).toBeNull();
     expect(proposeDecision(9, "7ème Collège", 20, normalizeDecisionRules({ pass: 9 }))).toBe("Admis(e) en classe supérieure");
+  });
+});
+
+describe("décision selon la période", () => {
+  it("tranchée seulement sur l'année complète", () => {
+    expect(decisionForPeriod("T1", 5, "7ème Collège")).toMatch(/fin d'année/);
+    expect(decisionForPeriod("ANNUAL", 5, "7ème Collège")).toMatch(/redouble/);
+    expect(decisionForPeriod("ANNUAL", 12, "7ème Collège")).toBe("Admis(e) en classe supérieure");
+    expect(decisionForPeriod("T1", null, "7ème Collège")).toBe("—");
   });
 });

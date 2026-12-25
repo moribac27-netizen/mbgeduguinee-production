@@ -24,7 +24,7 @@ import { exportPDF, exportExcel, type ExportColumn } from "@/lib/reports";
 import { documentPalette } from "@/lib/school-theme";
 import { logActivity } from "@/lib/audit";
 import { reportSubjects } from "@/lib/subject-levels";
-import { proposeDecision } from "@/lib/decisions";
+import { decisionForPeriod } from "@/lib/decisions";
 import { useDecisionRules } from "@/hooks/useDecisions";
 import { useMaternelleGrading } from "@/hooks/useGradingMode";
 import { classAllowsNumericGrades } from "@/lib/grading-mode";
@@ -146,10 +146,10 @@ function ResultatsGenerauxPage() {
           className: cls ? `${cls.name} (${cls.level})` : "—",
           avg: r.avg != null ? r.avg.toFixed(2) : "—",
           mention: appreciation(r.avg, maxScore),
-          statut: proposeDecision(r.avg, cls ? `${cls.name} ${cls.level}` : niveau, maxScore, decisionRules),
+          statut: decisionForPeriod(period, r.avg, cls ? `${cls.name} ${cls.level}` : niveau, maxScore, decisionRules),
         };
       }),
-    [ranking, classById, maxScore, niveau, decisionRules],
+    [ranking, classById, maxScore, niveau, decisionRules, period],
   );
 
   function handlePrint() {
