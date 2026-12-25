@@ -47,3 +47,12 @@ export function mentionFor(avg: number | null, label: string, max: 10 | 20 = 20,
   if (n < rules.warning) return "Avertissement travail";
   return null;
 }
+
+/**
+ * Décision affichée selon la période : l'admission se tranche sur la moyenne de l'année complète
+ * (« ANNUAL »). Sur un bulletin de trimestre ou de semestre, on indique seulement qu'elle viendra en fin d'année.
+ */
+export function decisionForPeriod(period: string, avg: number | null, label: string, max: 10 | 20 = 20, rules: DecisionRules = DEFAULT_DECISION_RULES): string {
+  if (avg == null) return "—";
+  return period === "ANNUAL" ? proposeDecision(avg, label, max, rules) : "Décision d'admission : en fin d'année";
+}
