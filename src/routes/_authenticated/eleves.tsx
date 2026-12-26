@@ -17,6 +17,7 @@ import { StudentPhoto } from "@/components/StudentPhoto";
 import { StudentPhotoUpload } from "@/components/StudentPhotoUpload";
 import { EnrollmentWizard } from "@/components/students/EnrollmentWizard";
 import { ChangeClassDialog, ReenrollDialog } from "@/components/students/ClassMoveDialogs";
+import { YearRolloverDialog } from "@/components/students/YearRolloverDialog";
 import { BulletinPreviewDialog } from "@/components/BulletinPreviewDialog";
 import { useIsClassScoped, useScopedClassOptions } from "@/hooks/useOptions";
 import { usePerStudentPlan, usePaidStudentIds } from "@/hooks/usePerStudentPlan";
@@ -43,6 +44,8 @@ function ElevesPage() {
   const [codeStudent, setCodeStudent] = useState<any | null>(null);
   const [moveStudent, setMoveStudent] = useState<any | null>(null);
   const [reenrollOpen, setReenrollOpen] = useState(false);
+  const [rolloverOpen, setRolloverOpen] = useState(false);
+  const rentreeSeason = (() => { const m = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Conakry", month: "numeric" }).format(new Date())); return m >= 9 && m <= 11; })();
 
   const { data: students = [] } = useQuery({
     queryKey: ["students"],
@@ -79,9 +82,11 @@ function ElevesPage() {
         <div>
           <h1 className="font-display text-3xl font-bold">Élèves</h1>
           <p className="text-muted-foreground mt-1">{students.length} élève(s) {classScoped ? "dans vos classes" : "inscrits"}</p>
+          {!classScoped && rentreeSeason && <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">C'est la rentrée : cliquez sur « Passage de rentrée ». Le logiciel prépare le passage des élèves et la reconduction des enseignants, vous vérifiez et validez d'un clic.</p>}
           {classScoped && classes.length === 0 && <p className="mt-2 rounded-lg bg-muted p-3 text-sm text-muted-foreground">Aucune classe ne vous est encore affectée. Demandez à la direction de vous affecter à votre classe : vous pourrez alors voir et inscrire vos élèves.</p>}
         </div>
         <div className="flex flex-wrap gap-2">
+        {!classScoped && <Button variant={rentreeSeason ? "default" : "outline"} className="gap-2" onClick={() => setRolloverOpen(true)}><RefreshCw className="size-4" /> Passage de rentrée</Button>}
         {!classScoped && <Button variant="outline" className="gap-2" onClick={() => setReenrollOpen(true)}><RefreshCw className="size-4" /> Réinscriptions</Button>}
         {canEnrol && <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setEditing(null); }}>
           <DialogTrigger asChild>
@@ -168,6 +173,7 @@ function ElevesPage() {
         <DisciplineHistoryDialog student={disciplineStudent} onClose={() => setDisciplineStudent(null)} />
       )}
       {moveStudent && <ChangeClassDialog student={moveStudent} classes={classes} onClose={() => setMoveStudent(null)} />}
+      {rolloverOpen && <YearRolloverDialog students={students} classes={classes} onClose={() => setRolloverOpen(false)} />}
       {reenrollOpen && <ReenrollDialog students={students} classes={classes} onClose={() => setReenrollOpen(false)} />}
       {codeStudent && (
         <AccessCodeDialog student={codeStudent} onClose={() => setCodeStudent(null)} />

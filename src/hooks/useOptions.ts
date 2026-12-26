@@ -1,3 +1,4 @@
+import { getCurrentAcademicYear } from "@/lib/academic-year";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -70,9 +71,9 @@ export function useScopedClassOptions() {
       if (!teacher) return [] as string[];
       const { data: rows } = await supabase
         .from("teacher_class_assignments")
-        .select("class_id")
+        .select("class_id, academic_year")
         .eq("teacher_id", teacher.id);
-      return Array.from(new Set((rows ?? []).map((r: any) => r.class_id)));
+      return Array.from(new Set(currentYearRows(rows ?? []).map((r: any) => r.class_id)));
     },
     staleTime: 5 * 60_000,
   });
@@ -86,6 +87,15 @@ export function useScopedClassOptions() {
   };
 }
 
+/** Affectations de l'année en cours ; à défaut (reconduction pas encore faite), celles de la dernière année connue. */
+function currentYearRows<T extends { academic_year?: string | null }>(rows: T[]): T[] {
+  const cur = getCurrentAcademicYear();
+  const now = rows.filter((r) => r.academic_year === cur);
+  if (now.length) return now;
+  const latest = rows.map((r) => r.academic_year ?? "").sort().pop();
+  return rows.filter((r) => (r.academic_year ?? "") === latest);
+}
+
 /** Affectations (classe + matière) de l'enseignant connecté ; sans effet pour le personnel qui voit toute l'école. */
 function useMyAssignments(enabled: boolean) {
   const { data } = useQuery({
@@ -97,8 +107,8 @@ function useMyAssignments(enabled: boolean) {
       if (!uid) return [] as { class_id: string; subject_id: string | null }[];
       const { data: teacher } = await supabase.from("teachers").select("id").eq("user_id", uid).maybeSingle();
       if (!teacher) return [] as { class_id: string; subject_id: string | null }[];
-      const { data: rows } = await supabase.from("teacher_class_assignments").select("class_id, subject_id").eq("teacher_id", teacher.id);
-      return (rows ?? []) as { class_id: string; subject_id: string | null }[];
+      const { data: rows } = await supabase.from("teacher_class_assignments").select("class_id, subject_id, academic_year").eq("teacher_id", teacher.id);
+      return currentYearRows(rows ?? []) as { class_id: string; subject_id: string | null }[];
     },
     staleTime: 5 * 60_000,
   });
