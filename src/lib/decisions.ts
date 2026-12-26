@@ -26,7 +26,7 @@ export function normalizeDecisionRules(raw: unknown): DecisionRules {
   return out;
 }
 
-export const isExamClass = (name: string) => /terminale|3[èe]me|cm2/i.test(name);
+export const isExamClass = (name: string) => /terminale|3[èe]me|cm2|(^|\s)10\s*(e|è|em|ème|eme)\b/i.test(name);
 const isMaternelle = (s: string) => /maternelle/i.test(s);
 
 /** `label` = nom de la classe + niveau (ex. « 3ème A Collège »). Décision tranchée : admis ou non. */
