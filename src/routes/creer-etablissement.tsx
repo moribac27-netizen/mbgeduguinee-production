@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { usePublicOffers } from "@/hooks/usePublicOffers";
+import { PlanFeatures } from "@/components/PlanFeatures";
 import { useSignupOffersState } from "@/hooks/useSignupOffers";
 import { FlatOffersSection } from "@/components/FlatOffersSection";
 import { FlatSimulation } from "@/components/FlatSimulation";
@@ -159,6 +160,7 @@ function CreateSchoolOffer() {
               })}
             </div>
             <FlatOffersSection onChoose={(f) => choose(flatToPublicOffer(f))} selectedCode={code} />
+            <PlanFeatures offers={offers} />
           </>
         ) : (
           <>
