@@ -28,7 +28,7 @@ const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
 
 function PersonnelPage() {
   const qc = useQueryClient();
-  const teachersQ = useQuery({ queryKey: ["teachers"], queryFn: async () => (await supabase.from("teachers").select("id,full_name,phone,email,monthly_salary,subjects,teacher_type")).data ?? [] });
+  const teachersQ = useQuery({ queryKey: ["teachers", "staff"], queryFn: async () => (await supabase.from("teachers").select("id,full_name,phone,email,monthly_salary,subjects,teacher_type")).data ?? [] });
   const teacherById = new Map<string, any>((teachersQ.data ?? []).map((t: any) => [t.id, t]));
   const search0 = Route.useSearch();
   const [filter, setFilter] = useState<"all" | "enseignant" | "non_enseignant" | "sans_compte">("all");

@@ -50,7 +50,7 @@ function AssignmentsPage() {
   const [classFilter, setClassFilter] = useState<string>("all");
 
   const { data: teachers = [] } = useQuery({
-    queryKey: ["teachers"],
+    queryKey: ["teachers", "assign"],
     queryFn: async () => (await supabase.from("teachers").select("id, full_name, matricule, teacher_type").order("full_name")).data ?? [],
   });
   const { data: classes = [] } = useQuery({

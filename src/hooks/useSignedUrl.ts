@@ -23,7 +23,7 @@ export function useSignedUrl(path: string | null | undefined, bucket = "school-a
         // Bucket privé : pas d'URL publique de repli (échec de signature = pas d'image, par ex. hors connexion).
         setUrl(null);
       }
-    });
+    }).catch(() => { if (!cancelled) setUrl(null); });
     return () => { cancelled = true; };
   }, [path, bucket]);
   return url;

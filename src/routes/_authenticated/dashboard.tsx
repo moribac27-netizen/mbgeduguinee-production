@@ -119,8 +119,8 @@ function Dashboard() {
         showFinance ? (supabase as any).rpc("finance_dashboard") : Promise.resolve({ data: null, error: null }),
         showFinance ? (supabase as any).rpc("accounting_balances") : Promise.resolve({ data: null, error: null }),
         supabase.from("student_attendance").select("status").eq("date", today),
-        supabase.from("exams").select("id, name, exam_date, subject_id, class_id, classes(name)").gte("exam_date", today).order("exam_date", { ascending: true }).limit(5),
-        supabase.from("announcements").select("id, title, created_at, target_role").order("created_at", { ascending: false }).limit(5),
+        supabase.from("exams").select("id, title, exam_date, subject_id, class_id, classes(name)").gte("exam_date", today).order("exam_date", { ascending: true }).limit(5),
+        supabase.from("announcements").select("id, title, created_at, audience").order("created_at", { ascending: false }).limit(5),
         supabase.from("payments").select("id, amount, paid_at, payment_type, students(full_name)").order("paid_at", { ascending: false }).limit(5),
         supabase.from("students").select("id, full_name, created_at, classes(name)").order("created_at", { ascending: false }).limit(5),
         supabase.from("grades").select("id, score, created_at, students(full_name), subjects(name)").order("created_at", { ascending: false }).limit(5),
@@ -459,7 +459,7 @@ function Dashboard() {
                   {(stats?.upcomingExams ?? []).map((e: any) => (
                     <li key={e.id} className="flex items-start justify-between gap-3 pb-3 border-b last:border-0 last:pb-0">
                       <div className="min-w-0">
-                        <div className="font-medium text-sm truncate">{e.name}</div>
+                        <div className="font-medium text-sm truncate">{e.title}</div>
                         <div className="text-xs text-muted-foreground">{e.classes?.name ?? "—"}</div>
                       </div>
                       <Badge variant="outline" className="text-xs shrink-0">
@@ -510,7 +510,7 @@ function Dashboard() {
                   <li key={a.id} className="pb-3 border-b last:border-0 last:pb-0">
                     <div className="font-medium text-sm">{a.title}</div>
                     <div className="text-xs text-muted-foreground flex items-center justify-between mt-1">
-                      <span className="capitalize">{a.target_role ?? "tous"}</span>
+                      <span className="capitalize">{a.audience && a.audience !== "all" ? a.audience : "tous"}</span>
                       <span>{new Date(a.created_at).toLocaleDateString("fr-FR")}</span>
                     </div>
                   </li>
