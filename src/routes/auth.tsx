@@ -1,3 +1,4 @@
+import { validateFullName } from "@/lib/person-name";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { SupportContact } from "@/components/SupportContact";
 import { useEffect, useRef, useState } from "react";
@@ -247,6 +248,7 @@ function AuthPage() {
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
     if (loading) return;
+    { const nameErr = validateFullName(signUp.fullName); if (nameErr) return void toast.error(nameErr); }
     if (!signupOffer) {
       toast.error("Choisissez d'abord une offre pour créer votre établissement.");
       void navigate({ to: "/creer-etablissement", replace: true });
@@ -305,6 +307,7 @@ function AuthPage() {
     e.preventDefault();
     if (familyLoading) return;
 
+    { const nameErr = validateFullName(familySignUp.fullName); if (nameErr) return void toast.error(nameErr); }
     // Validation du format du code
     const codeFormatted = familySignUp.code.trim().toUpperCase();
     if (!validateAccessCodeFormat(codeFormatted)) {
