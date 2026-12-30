@@ -227,6 +227,15 @@
 @keyframes auth-pulse { 0%, 100% { box-shadow: 0 8px 24px -8px var(--auth-accent, #3B82F6); } 50% { box-shadow: 0 8px 34px 0 var(--auth-accent, #3B82F6); } }
 @keyframes auth-spin-hint { from { opacity: 0.6; } to { opacity: 0.9; } }
 
+@layer components {
+  .auth-glass button[type="submit"]:disabled::before { content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.5em; vertical-align: -0.1em; border: 2px solid rgba(255,255,255,0.45); border-top-color: #fff; border-radius: 9999px; animation: auth-spin 0.7s linear infinite; }
+  .auth-check-circle { stroke-dasharray: 145; stroke-dashoffset: 145; animation: auth-draw 0.6s ease-out forwards; }
+  .auth-check-path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: auth-draw 0.4s ease-out 0.45s forwards; }
+  .auth-welcome { animation: auth-field-in 0.35s ease-out both; }
+}
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+@keyframes auth-draw { to { stroke-dashoffset: 0; } }
+
 @media print {
   aside, header, nav, .no-print { display: none !important; }
   main { padding: 0 !important; max-width: none !important; }
