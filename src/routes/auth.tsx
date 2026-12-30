@@ -130,18 +130,23 @@ function AuthPage() {
   }, []);
   const afterAuth = async () => {
     const dest = await resolveUserHome();
-    let name = "", school = "";
+    let name = "", school = "", mail = "";
     try {
       const { data: u } = await supabase.auth.getUser();
       if (u.user) {
+        mail = String(u.user.email ?? "");
         const { data: p } = await supabase.from("profiles").select("full_name, school_id").eq("id", u.user.id).maybeSingle();
         name = String((p as any)?.full_name ?? "").trim();
         const sid = (p as any)?.school_id;
         if (sid) { const { data: sc } = await supabase.from("schools").select("name").eq("id", sid).maybeSingle(); school = String((sc as any)?.name ?? ""); }
       }
     } catch { /* l'accueil reste utilisable sans le nom */ }
-    const first = name.split(/\s+/)[0] ?? "";
-    try { if (first) localStorage.setItem("auth-last-user", JSON.stringify({ first })); } catch { /* ignoré */ }
+    // Un « nom » identique au début de l'adresse e-mail, ou contenant chiffres/@, est un identifiant, pas un prénom.
+    const local = mail.split("@")[0]?.toLowerCase() ?? "";
+    const looksLikeId = !name || name.toLowerCase() === local || /[\d@_]/.test(name.split(/\s+/)[0] ?? "");
+    const rawFirst = looksLikeId ? "" : (name.split(/\s+/)[0] ?? "");
+    const first = rawFirst ? rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1) : "";
+    try { if (first) localStorage.setItem("auth-last-user", JSON.stringify({ first })); else localStorage.removeItem("auth-last-user"); } catch { /* ignoré */ }
     setWelcome({ name: first || "à vous", school });
     await new Promise((r) => setTimeout(r, motion ? 1300 : 300));
     await navigate({ to: dest, replace: true });
@@ -435,7 +440,7 @@ function AuthPage() {
         </Link>
         <Card className={`auth-glass${shake ? " auth-shake" : ""}`}>
           <CardHeader>
-            <CardTitle>{lastUser && dedicatedMode !== "signup" ? `Bon retour, ${lastUser.first}` : "Bienvenue"}{lastUser && dedicatedMode !== "signup" && <button type="button" className="ml-2 text-xs font-normal text-muted-foreground underline" onClick={() => { try { localStorage.removeItem("auth-last-user"); } catch { /* ignoré */ } setLastUser(null); }}>Pas vous ?</button>}</CardTitle>
+            <CardTitle>{lastUser?.first && !/[\d@_]/.test(lastUser.first) && dedicatedMode !== "signup" ? `Bon retour, ${lastUser.first}` : "Bienvenue"}{lastUser && dedicatedMode !== "signup" && <button type="button" className="ml-2 text-xs font-normal text-muted-foreground underline" onClick={() => { try { localStorage.removeItem("auth-last-user"); } catch { /* ignoré */ } setLastUser(null); }}>Pas vous ?</button>}</CardTitle>
             <CardDescription>
               {authSpace === "etablissement"
                 ? dedicatedMode === "signup"
