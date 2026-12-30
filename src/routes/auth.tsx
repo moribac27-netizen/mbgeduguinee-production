@@ -87,6 +87,16 @@ function AuthPage() {
   const authSpace = authContext.space;
   const [dedicatedMode, setDedicatedMode] = useState<AuthMode>(authContext.mode);
   const [introDone, setIntroDone] = useState(false);
+  // Animations : actives sauf si l'appareil demande de les réduire ; l'utilisateur peut les forcer (réglage Windows « animations » souvent désactivé).
+  const [motion, setMotion] = useState(true);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("auth-motion");
+      if (saved === "on" || saved === "off") return setMotion(saved === "on");
+    } catch { /* stockage indisponible */ }
+    setMotion(!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+  const toggleMotion = () => setMotion((m) => { try { localStorage.setItem("auth-motion", m ? "off" : "on"); } catch { /* ignoré */ } return !m; });
   useEffect(() => { const t = setTimeout(() => setIntroDone(true), 3000); return () => clearTimeout(t); }, []);
   const [loading, setLoading] = useState(false);
   const [signIn, setSignIn] = useState({ email: "", password: "" });
@@ -372,10 +382,11 @@ function AuthPage() {
   );
 
   return (
-    <div className={`auth-stage${introDone ? " auth-ready" : ""} min-h-screen flex items-center justify-center p-4`} style={{ ["--auth-accent" as any]: authSpace === "parent" ? "#10B981" : authSpace === "eleve" ? "#8B5CF6" : "#3B82F6" }}>
+    <div className={`auth-stage${introDone ? " auth-ready" : ""}${motion ? " auth-motion" : ""} min-h-screen flex items-center justify-center p-4`} style={{ ["--auth-accent" as any]: authSpace === "parent" ? "#10B981" : authSpace === "eleve" ? "#8B5CF6" : "#3B82F6" }}>
       <span className="auth-blob auth-blob-1" aria-hidden="true" />
       <span className="auth-blob auth-blob-2" aria-hidden="true" />
       <span className="auth-blob auth-blob-3" aria-hidden="true" />
+      <button type="button" onClick={toggleMotion} className="absolute right-4 top-4 z-20 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs text-white/90 backdrop-blur hover:bg-white/20">{motion ? "Animations : activées" : "Animations : désactivées"}</button>
       <div className="relative z-10 w-full max-w-md">
         <Link to="/" className="auth-logo flex items-center gap-3 mb-8 justify-center">
           <div className="auth-logo-mark size-12 rounded-xl text-white flex items-center justify-center">
