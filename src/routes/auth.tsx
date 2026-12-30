@@ -22,6 +22,8 @@ import { usePublicOffers } from "@/hooks/usePublicOffers";
 import { useSignupOffersState } from "@/hooks/useSignupOffers";
 import { familyFeeText } from "@/lib/public-offers";
 import { InstallGate } from "@/components/InstallGate";
+import { PasswordInput } from "@/components/PasswordInput";
+import { AuthShowcase } from "@/components/AuthShowcase";
 import { PasswordStrength } from "@/components/PasswordStrength";
 import { SignupOfferGate } from "@/components/SignupOfferGate";
 import { clearSignupOfferCode, readSignupOfferCode, readSignupOfferSnapshot, resolveSignupOffer } from "@/lib/signup-offer";
@@ -119,6 +121,8 @@ function AuthPage() {
     }
   }, [authContext.mode, authSpace]);
 
+  const [shake, setShake] = useState(false);
+  const triggerShake = () => { setShake(true); setTimeout(() => setShake(false), 600); };
   const [welcome, setWelcome] = useState<{ name: string; school: string } | null>(null);
   const [lastUser, setLastUser] = useState<{ first: string } | null>(null);
   useEffect(() => {
@@ -184,7 +188,7 @@ function AuthPage() {
     if (error) {
       const msg = error.message.toLowerCase();
       if (msg.includes("confirm")) setUnconfirmedEmail(signIn.email.trim());
-      else if (msg.includes("invalid")) return toast.error("Email ou mot de passe incorrect");
+      else if (msg.includes("invalid")) { triggerShake(); return toast.error("Email ou mot de passe incorrect"); }
       return toast.error(error.message);
     }
     if (!(await ensureSelectedSpace())) {
@@ -417,7 +421,9 @@ function AuthPage() {
           {welcome.school && <p className="mt-1 text-white/70">{welcome.school}</p>}
         </div>
       )}
-      <div className="relative z-10 w-full max-w-md">
+      <div className="relative z-10 flex w-full max-w-5xl items-center justify-center gap-14">
+      <AuthShowcase space={authSpace} />
+      <div className="w-full max-w-md">
         <Link to="/" className="auth-logo flex items-center gap-3 mb-8 justify-center">
           <div className="auth-logo-mark size-12 rounded-xl text-white flex items-center justify-center">
             <School className="size-6" />
@@ -427,7 +433,7 @@ function AuthPage() {
             <div className="text-xs text-white/70 mt-1">Gestion scolaire numérique</div>
           </div>
         </Link>
-        <Card className="auth-glass">
+        <Card className={`auth-glass${shake ? " auth-shake" : ""}`}>
           <CardHeader>
             <CardTitle>{lastUser && dedicatedMode !== "signup" ? `Bon retour, ${lastUser.first}` : "Bienvenue"}{lastUser && dedicatedMode !== "signup" && <button type="button" className="ml-2 text-xs font-normal text-muted-foreground underline" onClick={() => { try { localStorage.removeItem("auth-last-user"); } catch { /* ignoré */ } setLastUser(null); }}>Pas vous ?</button>}</CardTitle>
             <CardDescription>
@@ -449,6 +455,12 @@ function AuthPage() {
           <CardContent key={`${authSpace ?? "none"}-${dedicatedMode}`} className="auth-flip">
             {authSpace ? (
               <div className="space-y-4">
+                <nav className="flex gap-1 rounded-full bg-slate-900/5 p-1 text-xs font-medium" aria-label="Choisir mon espace">
+                  {([["etablissement", "Établissement"], ["parent", "Parent"], ["eleve", "Élève"]] as const).map(([k, label]) => (
+                    <a key={k} href={`/auth?role=${k}&mode=${dedicatedMode}`} aria-current={authSpace === k ? "page" : undefined}
+                      className={`flex-1 rounded-full px-3 py-1.5 text-center transition ${authSpace === k ? "bg-[var(--auth-accent)] text-white shadow" : "text-slate-600 hover:bg-white/70"}`}>{label}</a>
+                  ))}
+                </nav>
                 <div className="rounded-xl border border-[#0B1F3A]/10 bg-[#F5F9FF] p-4">
                   <div className="text-xs font-semibold uppercase tracking-wide text-[#0B1F3A]/60">Espace sélectionné</div>
                   <div className="mt-1 text-lg font-display font-bold">{authSpace === "etablissement" ? "Établissement" : authSpace === "parent" ? "Parent / Tuteur" : "Élève"}</div>
@@ -478,14 +490,14 @@ function AuthPage() {
                     <div><Label>Nom complet *</Label><Input required value={signUp.fullName} onChange={(e) => setSignUp({ ...signUp, fullName: e.target.value })} /></div>
                     <div><Label>Téléphone</Label><Input value={signUp.phone} onChange={(e) => setSignUp({ ...signUp, phone: e.target.value })} placeholder="+224..." /></div>
                     <div><Label>Email *</Label><Input type="email" required value={signUp.email} onChange={(e) => setSignUp({ ...signUp, email: e.target.value })} /></div>
-                    <div><Label>Mot de passe * (12 caractères min.)</Label><Input type="password" required minLength={12} value={signUp.password} onChange={(e) => setSignUp({ ...signUp, password: e.target.value })} /><PasswordStrength value={signUp.password} /></div>
+                    <div><Label>Mot de passe * (12 caractères min.)</Label><PasswordInput required minLength={12} value={signUp.password} onChange={(e) => setSignUp({ ...signUp, password: e.target.value })} /><PasswordStrength value={signUp.password} /></div>
                     <Button type="submit" className="w-full" disabled={loading}>{loading ? "Création en cours..." : "Créer mon établissement"}</Button>
                     <Button type="button" variant="link" className="w-full text-xs" onClick={() => setDedicatedMode("signin")}>J'ai déjà un compte établissement</Button>
                   </form></SignupOfferGate>
                 ) : authSpace === "etablissement" ? (
                   <form onSubmit={handleSignIn} className="space-y-3">
                     <div><Label>Email</Label><Input type="email" required value={signIn.email} onChange={(e) => setSignIn({ ...signIn, email: e.target.value })} /></div>
-                    <div><Label>Mot de passe</Label><Input type="password" required value={signIn.password} onChange={(e) => setSignIn({ ...signIn, password: e.target.value })} /></div>
+                    <div><Label>Mot de passe</Label><PasswordInput required value={signIn.password} onChange={(e) => setSignIn({ ...signIn, password: e.target.value })} /></div>
                     <Button type="submit" className="w-full" disabled={loading}>{loading ? "Connexion..." : "Se connecter"}</Button>
                     {signInSupport}
                     <Button type="button" variant="link" className="w-full text-xs" onClick={() => setDedicatedMode("signup")}>Créer mon établissement</Button>
@@ -495,7 +507,7 @@ function AuthPage() {
                     {dedicatedMode === "signin" ? (
                       <form onSubmit={handleSignIn} className="space-y-3">
                         <div><Label>Email</Label><Input type="email" required value={signIn.email} onChange={(e) => setSignIn({ ...signIn, email: e.target.value })} /></div>
-                        <div><Label>Mot de passe</Label><Input type="password" required value={signIn.password} onChange={(e) => setSignIn({ ...signIn, password: e.target.value })} /></div>
+                        <div><Label>Mot de passe</Label><PasswordInput required value={signIn.password} onChange={(e) => setSignIn({ ...signIn, password: e.target.value })} /></div>
                         <Button type="submit" className="w-full" disabled={loading}>{loading ? "Connexion..." : "Se connecter"}</Button>
                         {signInSupport}
                         <Button type="button" variant="link" className="w-full text-xs" onClick={() => { setFamilySignUp((current) => ({ ...current, asRole: authSpace })); setDedicatedMode("signup"); }}>Créer un compte avec un code d'accès</Button>
@@ -514,7 +526,7 @@ function AuthPage() {
                         <div><Label>Nom complet *</Label><Input required value={familySignUp.fullName} onChange={(e) => setFamilySignUp({ ...familySignUp, fullName: e.target.value })} /></div>
                         <div><Label>Téléphone</Label><Input value={familySignUp.phone} onChange={(e) => setFamilySignUp({ ...familySignUp, phone: e.target.value })} placeholder="+224..." /></div>
                         <div><Label>Email *</Label><Input type="email" required value={familySignUp.email} onChange={(e) => setFamilySignUp({ ...familySignUp, email: e.target.value })} /></div>
-                        <div><Label>Mot de passe * (12 caractères min.)</Label><Input type="password" required minLength={12} value={familySignUp.password} onChange={(e) => setFamilySignUp({ ...familySignUp, password: e.target.value })} /><PasswordStrength value={familySignUp.password} /></div>
+                        <div><Label>Mot de passe * (12 caractères min.)</Label><PasswordInput required minLength={12} value={familySignUp.password} onChange={(e) => setFamilySignUp({ ...familySignUp, password: e.target.value })} /><PasswordStrength value={familySignUp.password} /></div>
                         <div className="rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 p-3 text-sm text-amber-900 dark:text-amber-200"><div className="flex gap-2"><AlertCircle className="size-4 flex-shrink-0 mt-0.5" /><div><p className="font-medium">Montant à payer : <span className="font-bold">{feeText}</span></p><p className="mt-1">Votre dossier sera accessible une fois ce montant validé par l'école.</p></div></div></div>
                         <Button type="submit" className="w-full" disabled={familyLoading}>{familyLoading ? "Création en cours..." : "Créer mon compte"}</Button>
                         <Button type="button" variant="link" className="w-full text-xs" onClick={() => setDedicatedMode("signin")}>Vous avez déjà un compte ? Se connecter</Button>
@@ -535,7 +547,7 @@ function AuthPage() {
                             <TabsContent value="signin">
                               <form onSubmit={handleSignIn} className="space-y-3">
                                 <div><Label>Email</Label><Input type="email" required value={signIn.email} onChange={(e) => setSignIn({ ...signIn, email: e.target.value })} /></div>
-                                <div><Label>Mot de passe</Label><Input type="password" required value={signIn.password} onChange={(e) => setSignIn({ ...signIn, password: e.target.value })} /></div>
+                                <div><Label>Mot de passe</Label><PasswordInput required value={signIn.password} onChange={(e) => setSignIn({ ...signIn, password: e.target.value })} /></div>
                                 <Button type="submit" className="w-full" disabled={loading}>{loading ? "Connexion..." : "Se connecter"}</Button>
                                 <Button
                                   type="button"
@@ -582,7 +594,7 @@ function AuthPage() {
                                 <div><Label>Nom complet *</Label><Input required value={signUp.fullName} onChange={(e) => setSignUp({ ...signUp, fullName: e.target.value })} /></div>
                                 <div><Label>Téléphone</Label><Input value={signUp.phone} onChange={(e) => setSignUp({ ...signUp, phone: e.target.value })} placeholder="+224..." /></div>
                                 <div><Label>Email *</Label><Input type="email" required value={signUp.email} onChange={(e) => setSignUp({ ...signUp, email: e.target.value })} /></div>
-                                <div><Label>Mot de passe * (12 caractères min.)</Label><Input type="password" required minLength={12} value={signUp.password} onChange={(e) => setSignUp({ ...signUp, password: e.target.value })} /><PasswordStrength value={signUp.password} /></div>
+                                <div><Label>Mot de passe * (12 caractères min.)</Label><PasswordInput required minLength={12} value={signUp.password} onChange={(e) => setSignUp({ ...signUp, password: e.target.value })} /><PasswordStrength value={signUp.password} /></div>
                                 <Button type="submit" className="w-full" disabled={loading}>
                                   {loading ? "Création en cours..." : "Créer mon établissement"}
                                 </Button>
@@ -592,7 +604,7 @@ function AuthPage() {
                               {familyMode === "signin" ? (
                                 <form onSubmit={handleSignIn} className="space-y-3">
                                   <div><Label>Email</Label><Input type="email" required value={signIn.email} onChange={(e) => setSignIn({ ...signIn, email: e.target.value })} /></div>
-                                  <div><Label>Mot de passe</Label><Input type="password" required value={signIn.password} onChange={(e) => setSignIn({ ...signIn, password: e.target.value })} /></div>
+                                  <div><Label>Mot de passe</Label><PasswordInput required value={signIn.password} onChange={(e) => setSignIn({ ...signIn, password: e.target.value })} /></div>
                                   <Button type="submit" className="w-full" disabled={loading}>{loading ? "Connexion..." : "Se connecter"}</Button>
                                   <Button type="button" variant="link" className="w-full text-xs" onClick={() => setFamilyMode("signup")}>Créer un nouveau compte avec un code d'accès</Button>
                                 </form>
@@ -640,7 +652,7 @@ function AuthPage() {
                                   <div><Label>Nom complet *</Label><Input required value={familySignUp.fullName} onChange={(e) => setFamilySignUp({ ...familySignUp, fullName: e.target.value })} /></div>
                                   <div><Label>Téléphone</Label><Input value={familySignUp.phone} onChange={(e) => setFamilySignUp({ ...familySignUp, phone: e.target.value })} placeholder="+224..." /></div>
                                   <div><Label>Email *</Label><Input type="email" required value={familySignUp.email} onChange={(e) => setFamilySignUp({ ...familySignUp, email: e.target.value })} /></div>
-                                  <div><Label>Mot de passe * (12 caractères min.)</Label><Input type="password" required minLength={12} value={familySignUp.password} onChange={(e) => setFamilySignUp({ ...familySignUp, password: e.target.value })} /><PasswordStrength value={familySignUp.password} /></div>
+                                  <div><Label>Mot de passe * (12 caractères min.)</Label><PasswordInput required minLength={12} value={familySignUp.password} onChange={(e) => setFamilySignUp({ ...familySignUp, password: e.target.value })} /><PasswordStrength value={familySignUp.password} /></div>
 
                                   <div className="rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 p-3 text-sm text-amber-900 dark:text-amber-200">
                                     <div className="flex gap-2">
@@ -670,10 +682,13 @@ function AuthPage() {
             <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={loading}>Continuer avec Google</Button>
           </CardContent>
         </Card>
-        <p className="text-center text-xs text-muted-foreground mt-4">
+        <div className="auth-onDark">
+        <p className="text-center text-xs mt-4">
           {authSpace === "etablissement" ? "En créant un compte établissement, vous devenez administrateur de votre établissement." : "Les comptes Parent / Tuteur et Élève sont rattachés à leur établissement via un code d'accès."}
         </p>
         <SupportContact className="mt-6" />
+        </div>
+      </div>
       </div>
     </div>
   );
