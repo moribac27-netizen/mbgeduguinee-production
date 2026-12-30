@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveUserHome } from "@/lib/auth-redirect";
 import { offlineHomePath, resolveEntry } from "@/lib/offline-entry";
@@ -337,10 +337,12 @@ function DashboardPreview() {
 }
 
 function Landing() {
+  const navigate = useNavigate();
   const [loginOpen, setLoginOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [legal, setLegal] = useState<null | "mentions" | "confidentialite" | "cgu">(null);
-  const openLogin = () => { setMenuOpen(false); setLoginOpen(true); };
+  // « Se connecter » ouvre directement la page de connexion (le choix de l'espace s'y fait par les onglets Établissement / Parent / Élève).
+  const openLogin = () => { setMenuOpen(false); void navigate({ to: "/auth", search: { role: "etablissement", mode: "signin" } as never }); };
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F5F9FF] text-[#0B1F3A]">
